@@ -840,8 +840,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         subtitleMode = prefs.subtitleMode
         seriesSeen = prefs.seriesSeen
         lastWatched = prefs.lastWatched
-        homeOrder = prefs.homeOrder
-        homeHidden = prefs.homeHidden
+        // My List was one row before films and series had a row each.
+        homeOrder = splitMyList(prefs.homeOrder)
+        homeHidden = splitMyList(prefs.homeHidden.toList()).toSet()
         // Before there was a choice, the banner could only be on or off.
         bannerMode = prefs.bannerMode.ifBlank { if (FEATURED in homeHidden) BannerModes.OFF else BannerModes.AUTO }
         autoBanners = prefs.autoBanners
@@ -2621,9 +2622,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         return true
     }
 
-    /** Moves a film or show up or down My List (the order it shows on Home). */
+    /** Moves a film up or down My Movies, or a series up or down My Series (the order they show on Home). */
     fun moveMyListItem(key: String, by: Int): Boolean {
-        val idx = favourites.indices.filter { favourites[it].type != ContentType.LIVE }
+        val type = favourites.firstOrNull { it.key == key }?.type ?: return false
+        val idx = favourites.indices.filter { favourites[it].type == type }
         val pos = idx.indexOfFirst { favourites[it].key == key }
         val target = pos + by
         if (pos < 0 || target !in idx.indices) return false
@@ -2644,12 +2646,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun toggleFavourite(f: Favourite) {
         val i = favourites.indexOfFirst { it.key == f.key }
+        // Films go to My Movies and series to My Series, each its own row on Home.
+        val list = if (f.type == ContentType.LIVE) "favourites" else myListName(f.type)
         if (i >= 0) {
             favourites.removeAt(i)
-            notify("Removed from favourites")
+            notify("Removed from $list")
         } else {
             favourites.add(0, f)
-            notify("Added to favourites")
+            notify("Added to $list")
         }
         prefs.favourites = favourites.toList()
     }
@@ -3893,11 +3897,16 @@ val HOME_ROWS = listOf(
     "because" to "Because You Watched",
     "recent-channels" to "Recently Watched channels",
     "fav-channels" to "Your Channels",
-    "mylist" to "My List",
+    "mylist-movies" to "My Movies",
+    "mylist-series" to "My Series",
     "live" to "Live channels",
     "movies" to "Film categories",
     "series" to "Series categories",
 )
+
+/** Home's old single My List row becomes its two rows, My Movies and My Series, in the same place. */
+private fun splitMyList(ids: List<String>): List<String> =
+    ids.flatMap { if (it == "mylist") listOf("mylist-movies", "mylist-series") else listOf(it) }
 
 /** The longest Play waits to find a film's other qualities before playing anyway. */
 private const val VERSION_CHECK_MS = 4_000L

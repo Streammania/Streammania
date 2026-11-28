@@ -456,17 +456,18 @@ private fun LazyListScope.homeRows(
             }
         }
     }
-    rows["mylist"] = {
-        val myList = vm.favourites.filter { it.type != ContentType.LIVE }
+    // Favourite films and series, each in their own row.
+    for ((rowId, type) in listOf("mylist-movies" to ContentType.MOVIE, "mylist-series" to ContentType.SERIES)) rows[rowId] = {
+        val myList = vm.favourites.filter { it.type == type }
         if (myList.isNotEmpty()) {
-            item(key = "row-mylist") {
-                HomeRow("My List", edge) {
+            item(key = "row-$rowId") {
+                HomeRow(myListName(type), edge) {
                     LazyRow(contentPadding = rowPadding, horizontalArrangement = Arrangement.spacedBy(gap)) {
                         items(myList, key = { it.key }) { f ->
                             PosterCard(
                                 title = f.name,
                                 image = f.image,
-                                focusKey = "home:mylist:${f.key}",
+                                focusKey = "home:$rowId:${f.key}",
                                 modifier = Modifier.width(posterWidth),
                                 favourite = true,
                                 onClick = {
@@ -794,8 +795,8 @@ fun PhoneHomeTab(vm: AppViewModel) {
 fun ArrangeHomeDialog(vm: AppViewModel, onDone: () -> Unit) {
     val isTv = LocalIsTv.current
     val names = remember { HOME_ROWS.toMap() }
-    // "channels" or "mylist" while putting that row's tiles in order.
-    var ordering by remember { mutableStateOf<String?>(null) }
+    // Whose tiles are being put in order: channels, films or series.
+    var ordering by remember { mutableStateOf<ContentType?>(null) }
     var choosingBanner by remember { mutableStateOf(false) }
     androidx.compose.ui.window.Dialog(onDismissRequest = onDone) {
         DialogBackdropBlur()
@@ -850,13 +851,15 @@ fun ArrangeHomeDialog(vm: AppViewModel, onDone: () -> Unit) {
                     focusKey = "arrange:tiles:channels",
                     subtitle = "Put your favourite channels in order",
                     trailing = { dark -> androidx.compose.material3.Icon(EmberIcons.ChevronRight, contentDescription = null, tint = if (dark) Color.Black else Ember.Dim, modifier = Modifier.size(18.dp)) },
-                ) { ordering = "channels" }
-                SheetOption(
-                    "My List",
-                    focusKey = "arrange:tiles:mylist",
-                    subtitle = "Put your films and series in order",
-                    trailing = { dark -> androidx.compose.material3.Icon(EmberIcons.ChevronRight, contentDescription = null, tint = if (dark) Color.Black else Ember.Dim, modifier = Modifier.size(18.dp)) },
-                ) { ordering = "mylist" }
+                ) { ordering = ContentType.LIVE }
+                for (type in listOf(ContentType.MOVIE, ContentType.SERIES)) {
+                    SheetOption(
+                        myListName(type),
+                        focusKey = "arrange:tiles:$type",
+                        subtitle = if (type == ContentType.MOVIE) "Put your favourite movies in order" else "Put your favourite series in order",
+                        trailing = { dark -> androidx.compose.material3.Icon(EmberIcons.ChevronRight, contentDescription = null, tint = if (dark) Color.Black else Ember.Dim, modifier = Modifier.size(18.dp)) },
+                    ) { ordering = type }
+                }
             }
             Spacer(Modifier.height(16.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -866,7 +869,7 @@ fun ArrangeHomeDialog(vm: AppViewModel, onDone: () -> Unit) {
         }
     }
     val t = ordering
-    if (t != null) TileOrderDialog(vm, channels = t == "channels") { ordering = null }
+    if (t != null) TileOrderDialog(vm, t) { ordering = null }
     if (choosingBanner) BannerPickerDialog(vm) { choosingBanner = false }
 }
 
@@ -952,13 +955,14 @@ private fun ArrowButton(icon: androidx.compose.ui.graphics.vector.ImageVector, d
 }
 
 /**
- * Put the tiles of Your Channels or My List in order: arrows to move each one up or down, ✕ to take
- * it off. Saved straight away; Home shows them in this order.
+ * Put the tiles of Your Channels, My Movies or My Series in order: arrows to move each one up or
+ * down, ✕ to take it off. Saved straight away; Home shows them in this order.
  */
 @Composable
-private fun TileOrderDialog(vm: AppViewModel, channels: Boolean, onDone: () -> Unit) {
+private fun TileOrderDialog(vm: AppViewModel, type: ContentType, onDone: () -> Unit) {
     val isTv = LocalIsTv.current
-    val tiles = vm.favourites.filter { (it.type == ContentType.LIVE) == channels }
+    val channels = type == ContentType.LIVE
+    val tiles = vm.favourites.filter { it.type == type }
     androidx.compose.ui.window.Dialog(onDismissRequest = onDone) {
         DialogBackdropBlur()
         Column(
@@ -970,12 +974,13 @@ private fun TileOrderDialog(vm: AppViewModel, channels: Boolean, onDone: () -> U
                 .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            SheetTitle(if (channels) "Your Channels" else "My List", eyebrow = "Arrange Home", subtitle = "Move tiles up or down to set their order on Home")
+            SheetTitle(if (channels) "Your Channels" else myListName(type), eyebrow = "Arrange Home", subtitle = "Move tiles up or down to set their order on Home")
             Spacer(Modifier.height(14.dp))
             if (tiles.isEmpty()) {
                 Text(
                     if (channels) "No favourite channels yet. ${holdPrompt()} a channel to add one."
-                    else "Nothing in My List yet. ${holdPrompt()} a film or series to add it.",
+                    else if (type == ContentType.MOVIE) "No favourite movies yet. ${holdPrompt()} a movie to add it."
+                    else "No favourite series yet. ${holdPrompt()} a series to add it.",
                     style = Txt.Body,
                     color = Ember.Dim,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
@@ -1217,3 +1222,6 @@ private fun untilLabel(seconds: Long): String {
         else -> "$h hr $m min"
     }
 }
+
+/** The name of Home's row of favourite films or series. */
+fun myListName(type: ContentType): String = if (type == ContentType.SERIES) "My Series" else "My Movies"

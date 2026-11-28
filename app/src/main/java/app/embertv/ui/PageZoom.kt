@@ -20,7 +20,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
@@ -48,9 +47,9 @@ import kotlin.math.roundToInt
  * the poster melting into it as it fills the screen, while what was behind dims. Then the artwork
  * settles and the words rise into place. Back lets the page sink away.
  *
- * Kept smooth on a Fire Stick: nothing moves until the new page has been built and drawn once (that
- * first frame is the slow one), the poster comes from memory rather than loading again, and what's
- * behind is dimmed with a plain shade rather than faded (fading a whole screen is costly).
+ * Kept quick on a Fire Stick: it starts the moment the new page has been drawn once, runs about a
+ * third of a second, the poster comes from memory rather than loading again, and what's behind is
+ * dimmed with a plain shade rather than faded (fading a whole screen is costly).
  */
 
 /** Where a poster was on screen when it was picked, so its page can grow out of it. */
@@ -63,16 +62,16 @@ val LocalPageEntrance = staticCompositionLocalOf<(() -> Float)?> { null }
 private val ZoomEasing = CubicBezierEasing(0.2f, 0.85f, 0.22f, 1f)
 
 /** The page growing to fill the screen. */
-private const val ZOOM_MS = 480
+private const val ZOOM_MS = 360
 
 /** The whole opening, words rising in included. */
-private const val OPEN_MS = 760
+private const val OPEN_MS = 520
 
 /** Without a poster to grow from, the page fades up over this. */
-private const val FADE_MS = 280
+private const val FADE_MS = 220
 
 /** What's behind stays put (dimmed) until the page has surely covered it. */
-private const val HOLD_MS = 950
+private const val HOLD_MS = 650
 
 internal fun isPage(s: Screen) = s is Screen.MovieDetail || s is Screen.SeriesDetail
 
@@ -86,7 +85,7 @@ internal fun pageOpening(): ContentTransform =
  */
 internal fun pageClosing(): ContentTransform =
     (EnterTransition.None togetherWith
-        (fadeOut(tween(240, delayMillis = 150)) + scaleOut(tween(300, delayMillis = 150, easing = ZoomEasing), targetScale = 0.94f)))
+        (fadeOut(tween(200, delayMillis = 60)) + scaleOut(tween(240, delayMillis = 60, easing = ZoomEasing), targetScale = 0.95f)))
         .apply { targetContentZIndex = -1f }
 
 /**
@@ -98,12 +97,8 @@ internal fun pageClosing(): ContentTransform =
 internal fun PageHost(from: OpenFrom?, opening: Boolean, fadeUp: Boolean, content: @Composable () -> Unit) {
     val clock = remember { Animatable(if (opening) 0f else 1f) }
     LaunchedEffect(Unit) {
-        if (clock.value < 1f) {
-            // Let the page build and draw its first frame before anything moves.
-            withFrameNanos { }
-            withFrameNanos { }
-            clock.animateTo(1f, tween(OPEN_MS, easing = LinearEasing))
-        }
+        // Starts from the frame after the page is first drawn, so building it doesn't make it jump.
+        if (clock.value < 1f) clock.animateTo(1f, tween(OPEN_MS, easing = LinearEasing))
     }
     val entrance: (() -> Float)? = remember(opening) { if (opening) ({ clock.value }) else null }
     val grow = { ZoomEasing.transform(min(1f, clock.value * OPEN_MS / ZOOM_MS)) }
@@ -175,7 +170,7 @@ internal fun PageHost(from: OpenFrom?, opening: Boolean, fadeUp: Boolean, conten
                             scaleY = k
                             translationX = r.center.x - b.center.x
                             translationY = r.center.y - b.center.y
-                            alpha = 1f - (clock.value * OPEN_MS / 240f).coerceIn(0f, 1f)
+                            alpha = 1f - (clock.value * OPEN_MS / 160f).coerceIn(0f, 1f)
                         }
                 ) {
                     Placeholder(from.title, Modifier.fillMaxSize(), fontSizeSp = 34)
@@ -194,8 +189,8 @@ internal fun PageHost(from: OpenFrom?, opening: Boolean, fadeUp: Boolean, conten
 fun Modifier.riseIn(order: Int = 0): Modifier {
     val entrance = LocalPageEntrance.current ?: return this
     val lift = with(LocalDensity.current) { 24.dp.toPx() }
-    val start = 0.3f + 0.09f * order
-    val progress = { FastOutSlowInEasing.transform(((entrance() - start) / 0.42f).coerceIn(0f, 1f)) }
+    val start = 0.22f + 0.08f * order
+    val progress = { FastOutSlowInEasing.transform(((entrance() - start) / 0.45f).coerceIn(0f, 1f)) }
     return this
         .drawWithContent { translate(top = (1f - progress()) * lift) { this@drawWithContent.drawContent() } }
         .graphicsLayer { alpha = progress() }

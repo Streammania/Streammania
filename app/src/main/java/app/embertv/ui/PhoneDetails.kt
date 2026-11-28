@@ -175,7 +175,7 @@ fun PhoneMovieDetail(vm: AppViewModel, movie: Movie) {
                     if (trailer != null) RoundAction(EmberIcons.Movies, "Trailer") { vm.playTrailer(trailer) }
                     // Pick the quality yourself, whatever Settings says.
                     if (movieQualities.size > 1) RoundAction(EmberIcons.Sliders, "Choose quality") { vm.chooseMovieQuality(movie, fromStart = resume <= 0) }
-                    RoundAction(if (isFav) EmberIcons.Check else EmberIcons.Plus, if (isFav) "In My List" else "Add to My List") { vm.toggleFavourite(vm.favouriteOf(movie)) }
+                    RoundAction(if (isFav) EmberIcons.Check else EmberIcons.Plus, if (isFav) "In My Movies" else "Add to My Movies") { vm.toggleFavourite(vm.favouriteOf(movie)) }
                 }
                 if (resume > 0) {
                     Spacer(Modifier.height(8.dp))
@@ -264,7 +264,7 @@ fun PhoneSeriesDetail(vm: AppViewModel, series: Series) {
                     },
                 ) {
                     if (trailer != null) RoundAction(EmberIcons.Movies, "Trailer") { vm.playTrailer(trailer) }
-                    RoundAction(if (isFav) EmberIcons.Check else EmberIcons.Plus, if (isFav) "In My List" else "Add to My List") { vm.toggleFavourite(vm.favouriteOf(series)) }
+                    RoundAction(if (isFav) EmberIcons.Check else EmberIcons.Plus, if (isFav) "In My Series" else "Add to My Series") { vm.toggleFavourite(vm.favouriteOf(series)) }
                 }
             }
         }
