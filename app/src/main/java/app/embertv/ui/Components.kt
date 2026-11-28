@@ -51,6 +51,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.composed
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -441,16 +442,26 @@ fun PosterCard(
             if (watched) WatchedTick(Modifier.align(Alignment.TopStart).padding(7.dp))
         }
         Spacer(Modifier.height(12.dp))
-        // Two lines, so long titles aren't cut short; the year or rating underneath in grey.
-        Text(
-            title,
-            style = Txt.Label.copy(fontWeight = if (focused) FontWeight.SemiBold else FontWeight.Medium),
-            color = if (focused || !LocalIsTv.current) Ember.Text else Ember.Text.copy(alpha = 0.82f),
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-        if (subtitle != null) {
-            Text(subtitle, style = Txt.Caption, color = Ember.Dim, maxLines = 1)
+        // Always room for two lines of title and one of detail, whatever each poster has, so a row
+        // keeps one height as it scrolls and the rows below never jump.
+        Box {
+            Column(Modifier.alpha(0f)) {
+                Text("", style = Txt.Label, minLines = 2)
+                Text("", style = Txt.Caption)
+            }
+            Column {
+                // Two lines, so long titles aren't cut short; the year or rating underneath in grey.
+                Text(
+                    title,
+                    style = Txt.Label.copy(fontWeight = if (focused) FontWeight.SemiBold else FontWeight.Medium),
+                    color = if (focused || !LocalIsTv.current) Ember.Text else Ember.Text.copy(alpha = 0.82f),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (subtitle != null) {
+                    Text(subtitle, style = Txt.Caption, color = Ember.Dim, maxLines = 1)
+                }
+            }
         }
     }
 }
@@ -504,6 +515,11 @@ fun ChannelCard(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            if (repo != null && streamId > 0) {
+                // Room for what's on, so the row doesn't grow (and jump) when the listings arrive.
+                Text("", style = Txt.Caption, maxLines = 1)
+                Spacer(Modifier.height(7.dp))
+            }
         }
     }
 }

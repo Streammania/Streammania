@@ -2463,6 +2463,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---- Navigation ----
 
+    /** The tallest the TV banner has been, in pixels, so it keeps one steady height (see TvTopBanner). */
+    var tvBannerTallest = 0
+
     /** Pages that grew out of a poster when they opened, by their place in the stack, so Back can match. */
     val openedFrom = mutableMapOf<Int, OpenFrom>()
 

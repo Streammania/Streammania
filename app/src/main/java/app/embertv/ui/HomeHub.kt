@@ -295,7 +295,8 @@ fun ContinueCard(entry: HistoryEntry, width: Dp, onClick: () -> Unit, onLongClic
             entry.subtitle.takeIf { it.isNotBlank() }?.substringBefore("  "),
             minutesLeft(entry),
         ).joinToString("  ·  ")
-        if (detail.isNotEmpty()) Text(detail, style = Txt.Caption, color = Ember.Faint, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        // Always a line for it, so every card in the row is the same height.
+        Text(detail, style = Txt.Caption, color = Ember.Faint, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -710,6 +711,7 @@ class HomeEntry {
 
 val LocalHomeEntry = androidx.compose.runtime.staticCompositionLocalOf<HomeEntry?> { null }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun HomeSection(vm: AppViewModel) {
     // Live Sport Now keeps itself up to date while Home is on screen.
@@ -741,16 +743,48 @@ fun HomeSection(vm: AppViewModel) {
         is LoadResult.Err -> HomeFeed.NONE
     }
     val entry = LocalHomeEntry.current
-    LazyColumn(
-        state = homeList,
-        contentPadding = PaddingValues(bottom = 48.dp),
-        modifier = Modifier
-            .fillMaxSize()
-            .then(if (entry != null) Modifier.focusRequester(entry.list).focusGroup() else Modifier),
-    ) {
-        // The banner the profile chose: clock and weather, your teams, the holiday, or none.
-        item(key = "banner") { TvTopBanner(vm, repo) }
-        homeRows(vm, feed, edge = 48.dp, posterWidth = 132.dp, continueWidth = 300.dp, gap = 22.dp, failed = (f as? LoadResult.Err)?.message) { arranging = true }
+    val sideways = androidx.compose.foundation.gestures.LocalBringIntoViewSpec.current
+    val scrolling = remember(homeList, sideways) { HomeScrollSpec(homeList, sideways) }
+    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides scrolling) {
+        LazyColumn(
+            state = homeList,
+            contentPadding = PaddingValues(bottom = 48.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .then(if (entry != null) Modifier.focusRequester(entry.list).focusGroup() else Modifier),
+        ) {
+            // The banner the profile chose: clock and weather, your teams, the holiday, or none.
+            item(key = "banner") { TvTopBanner(vm, repo) }
+            homeRows(vm, feed, edge = 48.dp, posterWidth = 132.dp, continueWidth = 300.dp, gap = 22.dp, failed = (f as? LoadResult.Err)?.message) { arranging = true }
+        }
+    }
+}
+
+/**
+ * How Home scrolls on the TV as the highlight moves up and down, like Apple TV: the highlighted row
+ * glides to a third of the way down the screen. Back on the banner, the page glides all the way to
+ * the top in the same one movement (before, two scrolls fought, which made it jump). Sideways
+ * scrolling along a row is left as it was ([sideways]).
+ */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+private class HomeScrollSpec(
+    private val list: androidx.compose.foundation.lazy.LazyListState,
+    private val sideways: androidx.compose.foundation.gestures.BringIntoViewSpec,
+) : androidx.compose.foundation.gestures.BringIntoViewSpec {
+    override val scrollAnimationSpec: androidx.compose.animation.core.AnimationSpec<Float> =
+        androidx.compose.animation.core.tween(260, easing = androidx.compose.animation.core.CubicBezierEasing(0.25f, 0.1f, 0.25f, 1f))
+
+    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
+        val viewport = list.layoutInfo.viewportSize.height
+        // A row scrolling sideways: as it was.
+        if (viewport <= 0 || kotlin.math.abs(containerSize - viewport) > 1f) return sideways.calculateScrollDistance(offset, size, containerSize)
+        // Anything in the banner: right to the top.
+        val banner = list.layoutInfo.visibleItemsInfo.firstOrNull { it.index == 0 }
+        if (banner != null && offset < banner.offset + banner.size) return banner.offset.toFloat()
+        // Otherwise a third of the way down, or as near as fits.
+        val target = 0.3f * containerSize
+        val lead = if (size <= containerSize && containerSize - target < size) containerSize - size else target
+        return offset - lead
     }
 }
 
@@ -1065,6 +1099,7 @@ private fun ComingUpRow(
     val ids = remember(channels) { channels.map { it.streamId } }
     // The listings, gathered gently: what's already loaded shows at once, the rest one channel at a
     // time after a short pause, so opening Home never waits on it.
+    var tried by remember(repo, ids) { mutableStateOf(false) }
     val listings by produceState<Map<Int, List<app.embertv.data.Programme>>>(emptyMap(), repo, ids) {
         val out = HashMap<Int, List<app.embertv.data.Programme>>()
         for (c in channels) repo.cachedEpg(EpgAlias.of(c.streamId))?.let { out[c.streamId] = it }
@@ -1082,6 +1117,7 @@ private fun ComingUpRow(
             out[c.streamId] = list
             value = HashMap(out)
         }
+        tried = true
     }
     // Refreshed every five minutes as time moves on.
     val upcoming = remember(listings, now / 300) {
@@ -1096,7 +1132,11 @@ private fun ComingUpRow(
             .sortedWith(compareBy({ it.second.start }, { order[it.first.streamId] ?: 0 }))
             .take(24)
     }
-    if (upcoming.isEmpty()) return
+    if (upcoming.isEmpty()) {
+        // Still gathering the listings: hold the row's place, so the rows below don't jump when it comes.
+        if (!tried) HomeRow("Coming Up on Your Channels", edge) { SkeletonCardRow(cardWidth, 150.dp, rowPadding, gap) }
+        return
+    }
     HomeRow("Coming Up on Your Channels", edge) {
         LazyRow(contentPadding = rowPadding, horizontalArrangement = Arrangement.spacedBy(gap)) {
             items(upcoming, key = { "${it.first.streamId}:${it.second.start}" }) { (c, p) ->

@@ -93,8 +93,8 @@ fun EmberApp(vm: AppViewModel, isTv: Boolean) {
                             val player = moving.let { it is Screen.PlayLive || it is Screen.PlayVod || it is Screen.MultiView }
                             val zoomed = vm.openedFrom[at] != null
                             when {
-                                isPage(moving) && pushed && (isTv || zoomed) -> pageOpening()
-                                isPage(moving) && !forward && (isTv || zoomed) -> pageClosing()
+                                isPage(moving) && pushed && (isTv || zoomed) -> pageOpening(hold = !isTv)
+                                isPage(moving) && !forward && zoomed && !isTv -> pageClosing()
                                 isTv -> androidx.compose.animation.EnterTransition.None togetherWith androidx.compose.animation.ExitTransition.None
                                 player -> androidx.compose.animation.fadeIn() togetherWith androidx.compose.animation.fadeOut()
                                 forward -> androidx.compose.animation.slideInHorizontally { it } togetherWith
@@ -108,9 +108,11 @@ fun EmberApp(vm: AppViewModel, isTv: Boolean) {
                     ) { (s, d) ->
                         if (isPage(s)) {
                             // Only a page that's just been opened plays its opening, not one you come back to.
+                            // Phones grow it out of the poster; the TV fades it up, which a Fire Stick
+                            // draws far more easily.
                             val opening = remember { vm.justOpened == d }
-                            val from = remember { if (opening) vm.openedFrom[d] else null }
-                            PageHost(from, opening, fadeUp = isTv && from == null) { Screens(vm, isTv, s) }
+                            val from = remember { if (opening && !isTv) vm.openedFrom[d] else null }
+                            PageHost(from, opening, fadeUp = isTv) { Screens(vm, isTv, s) }
                         } else {
                             Screens(vm, isTv, s)
                         }

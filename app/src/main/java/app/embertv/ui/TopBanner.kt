@@ -50,6 +50,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -322,6 +323,9 @@ internal fun BannerHint(text: String, center: Boolean = false) {
 
 // ---------------- TV ----------------
 
+/** The TV banner's height, shared by every kind so they all match (the tallest any has been). */
+internal val LocalBannerHeight = androidx.compose.runtime.compositionLocalOf { 310.dp + TV_MENU_SPACE }
+
 /** The banner at the top of Home on the TV: whichever the profile chose (see [BannerModes]). */
 @Composable
 fun TvTopBanner(vm: AppViewModel, repo: Repository) {
@@ -340,23 +344,31 @@ fun TvTopBanner(vm: AppViewModel, repo: Repository) {
     var focused by remember { mutableStateOf(false) }
     val (turn, _) = rememberTurn(kinds.size, paused = focused, periodMs = 15_000L)
     val kind = kinds[turn]
-    val scope = rememberCoroutineScope()
+    // One steady height, the tallest it's been, so the rows below never jump as it takes turns or
+    // fills in. (Back on the banner, Home's scrolling takes the page to the top: see HomeScrollSpec.)
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    var tallest by remember { androidx.compose.runtime.mutableIntStateOf(vm.tvBannerTallest) }
+    val steady = maxOf(310.dp + TV_MENU_SPACE, with(density) { tallest.toDp() })
     Box(
         Modifier
             .fillMaxWidth()
-            .heightIn(min = 310.dp + TV_MENU_SPACE)
-            .onFocusChanged {
-                focused = it.hasFocus
-                // Back on the banner: the page slides back to the top, as on Apple TV.
-                if (it.hasFocus) scope.launch { runCatching { vm.home.list("tv").animateScrollToItem(0) } }
+            .heightIn(min = steady)
+            .onSizeChanged {
+                if (it.height > tallest) {
+                    tallest = it.height
+                    vm.tvBannerTallest = it.height
+                }
             }
+            .onFocusChanged { focused = it.hasFocus }
     ) {
-        Crossfade(targetState = kind, label = "banner") { k ->
-            when (k) {
-                BannerKind.CLOCK -> TvClockBanner(vm, repo) { picking = true }
-                BannerKind.TEAMS -> TvTeamsBanner(vm, soonOnly = vm.bannerMode == BannerModes.AUTO) { picking = true }
-                BannerKind.HOLIDAY -> TvHolidayBanner(vm) { picking = true }
-                BannerKind.RESUME -> TvResumeBanner(vm, repo) { picking = true }
+        androidx.compose.runtime.CompositionLocalProvider(LocalBannerHeight provides steady) {
+            Crossfade(targetState = kind, label = "banner") { k ->
+                when (k) {
+                    BannerKind.CLOCK -> TvClockBanner(vm, repo) { picking = true }
+                    BannerKind.TEAMS -> TvTeamsBanner(vm, soonOnly = vm.bannerMode == BannerModes.AUTO) { picking = true }
+                    BannerKind.HOLIDAY -> TvHolidayBanner(vm) { picking = true }
+                    BannerKind.RESUME -> TvResumeBanner(vm, repo) { picking = true }
+                }
             }
         }
         TurnDots(kinds.size, turn, Modifier.align(Alignment.TopEnd).padding(top = TV_MENU_SPACE + 8.dp, end = 48.dp))
@@ -407,7 +419,7 @@ private fun TvClockBanner(vm: AppViewModel, repo: Repository, onCustomise: () ->
     val onNow = rememberOnNowList(vm, repo, count = 4)
     val now = LocalNow.current
     val hero = LocalHomeEntry.current?.hero
-    Box(Modifier.fillMaxWidth().heightIn(min = 310.dp + TV_MENU_SPACE)) {
+    Box(Modifier.fillMaxWidth().heightIn(min = LocalBannerHeight.current)) {
         ClockBackdrop(
             theme = clockThemeNow(vm),
             night = weather?.day == false,
@@ -621,7 +633,7 @@ private fun TvTeamsBanner(vm: AppViewModel, soonOnly: Boolean, onCustomise: () -
     Box(
         Modifier
             .fillMaxWidth()
-            .heightIn(min = 310.dp + TV_MENU_SPACE)
+            .heightIn(min = LocalBannerHeight.current)
             .then(
                 if (festive != null) Modifier
                 else Modifier.bannerGlow(
@@ -819,7 +831,7 @@ private fun TvHolidayBanner(vm: AppViewModel, onCustomise: () -> Unit) {
     Box(
         Modifier
             .fillMaxWidth()
-            .heightIn(min = 310.dp + TV_MENU_SPACE)
+            .heightIn(min = LocalBannerHeight.current)
             .bannerGlow(*festiveGlows(christmas, wide = true), dim = late)
     ) {
         if (christmas) {
@@ -1415,7 +1427,7 @@ private fun TvResumeBanner(vm: AppViewModel, repo: Repository, onCustomise: () -
     val e = resumeEntry(vm, recentOnly = false) ?: return
     val art = rememberBackdrop(repo, e)
     val hero = LocalHomeEntry.current?.hero
-    Box(Modifier.fillMaxWidth().heightIn(min = 310.dp + TV_MENU_SPACE)) {
+    Box(Modifier.fillMaxWidth().heightIn(min = LocalBannerHeight.current)) {
         Crossfade(targetState = art, label = "resume-art", modifier = Modifier.matchParentSize()) { a ->
             NetImage(a, Modifier.fillMaxSize())
         }

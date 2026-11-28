@@ -188,3 +188,12 @@ fun SkeletonPosterRow(edge: Dp, posterWidth: Dp, gap: Dp) {
         }
     }
 }
+
+/** A row of wide cards on its way (Coming Up on Home): the same size as the cards, softly pulsing. */
+@Composable
+fun SkeletonCardRow(cardWidth: Dp, cardHeight: Dp, padding: androidx.compose.foundation.layout.PaddingValues, gap: Dp) {
+    val pulse = rememberPulse()
+    Row(Modifier.fillMaxWidth().graphicsLayer { alpha = pulse }.padding(padding), horizontalArrangement = Arrangement.spacedBy(gap)) {
+        repeat(6) { Block(Modifier.width(cardWidth).height(cardHeight), radius = 18.dp) }
+    }
+}

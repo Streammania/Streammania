@@ -39,6 +39,11 @@ object HomeCache {
                     liveRow = live,
                     movieRows = movieRows,
                     seriesRows = seriesRows,
+                    // The newest across the saved rows, as the fresh load works it out (the screensaver uses it).
+                    recent = (
+                        movieRows.flatMap { it.second }.filter { it.added > 0 }.distinctBy { it.streamId }.map { it.added to (it as Any) } +
+                            seriesRows.flatMap { it.second }.filter { it.updated > 0 }.distinctBy { it.seriesId }.map { it.updated to (it as Any) }
+                        ).sortedByDescending { it.first }.take(24).map { it.second },
                     trending = trending,
                 )
             }

@@ -116,7 +116,7 @@ object Weather {
         // The hours after this one.
         for (i in 0 until times.length()) {
             val t = times.optString(i)
-            if (t <= nowTime) continue
+            if (t <= nowTime || temps.optDouble(i).isNaN()) continue
             hours += WeatherHour(t.substringAfter('T').take(5), Math.round(temps.optDouble(i)).toInt(), codes.optInt(i), days.optInt(i, 1) == 1)
             if (hours.size == 5) break
         }

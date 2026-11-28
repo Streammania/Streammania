@@ -28,6 +28,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TransformOrigin
@@ -43,9 +44,10 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
- * Films and series open like the Apple TV app: the page grows out of the poster that was picked,
- * the poster melting into it as it fills the screen, while what was behind dims. Then the artwork
- * settles and the words rise into place. Back lets the page sink away.
+ * Films and series open like the Apple TV app. On phones the page grows out of the poster that was
+ * picked, the poster melting into it as it fills the screen, while what was behind dims; on the TV
+ * it fades up quickly, which a Fire Stick draws far more easily. Then the artwork settles and the
+ * words rise into place. Back lets the page sink away.
  *
  * Kept quick on a Fire Stick: it starts the moment the new page has been drawn once, runs about a
  * third of a second, the poster comes from memory rather than loading again, and what's behind is
@@ -73,11 +75,17 @@ private const val FADE_MS = 220
 /** What's behind stays put (dimmed) until the page has surely covered it. */
 private const val HOLD_MS = 650
 
+/** Behind a fade, it only needs to stay as long as the fade. */
+private const val FADE_HOLD_MS = 380
+
 internal fun isPage(s: Screen) = s is Screen.MovieDetail || s is Screen.SeriesDetail
 
-/** A page opening: it animates itself (see [PageHost]); what's behind just stays until it's covered. */
-internal fun pageOpening(): ContentTransform =
-    EnterTransition.None togetherWith scaleOut(tween(1, delayMillis = HOLD_MS), targetScale = 0.999f)
+/**
+ * A page opening: it animates itself (see [PageHost]); what's behind just stays until it's covered,
+ * for the whole zoom with [hold], or just the quick fade without.
+ */
+internal fun pageOpening(hold: Boolean): ContentTransform =
+    EnterTransition.None togetherWith scaleOut(tween(1, delayMillis = if (hold) HOLD_MS else FADE_HOLD_MS), targetScale = 0.999f)
 
 /**
  * Going back from a page: what was behind is there at once, and the page sinks away on top of it,
@@ -108,6 +116,8 @@ internal fun PageHost(from: OpenFrom?, opening: Boolean, fadeUp: Boolean, conten
             if (opening && fadeUp) {
                 Modifier.fillMaxSize().graphicsLayer {
                     alpha = FastOutSlowInEasing.transform(min(1f, clock.value * OPEN_MS / FADE_MS))
+                    // Fades each thing drawn rather than the whole screen at once: far lighter.
+                    compositingStrategy = CompositingStrategy.ModulateAlpha
                 }
             } else {
                 Modifier.fillMaxSize()
@@ -193,7 +203,10 @@ fun Modifier.riseIn(order: Int = 0): Modifier {
     val progress = { FastOutSlowInEasing.transform(((entrance() - start) / 0.45f).coerceIn(0f, 1f)) }
     return this
         .drawWithContent { translate(top = (1f - progress()) * lift) { this@drawWithContent.drawContent() } }
-        .graphicsLayer { alpha = progress() }
+        .graphicsLayer {
+            alpha = progress()
+            compositingStrategy = CompositingStrategy.ModulateAlpha
+        }
 }
 
 /** A page's artwork, settling from a little larger as the page opens. */
