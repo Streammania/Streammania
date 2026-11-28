@@ -63,6 +63,8 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -389,9 +391,16 @@ fun PosterCard(
 ) {
     var focused by remember { mutableStateOf(false) }
     val ambient = LocalAmbientArt.current
+    val vm = LocalAppVm.current
+    val isTv = LocalIsTv.current
+    // Where the poster is, so the page it opens can grow out of it.
+    val where = remember { arrayOfNulls<androidx.compose.ui.layout.LayoutCoordinates>(1) }
     Column(modifier) {
         FocusBox(
-            modifier = Modifier.fillMaxWidth().aspectRatio(2f / 3f),
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(2f / 3f)
+                .onGloballyPositioned { where[0] = it },
             focusKey = focusKey,
             shape = RoundedCornerShape(16.dp),
             focusedScale = 1.08f,
@@ -400,7 +409,17 @@ fun PosterCard(
                 if (it) onFocused?.invoke()
                 ambient?.invoke(if (it) image else null)
             },
-            onClick = onClick,
+            onClick = {
+                where[0]?.takeIf { it.isAttached }?.let { c ->
+                    val r = c.boundsInRoot()
+                    // On the TV it's picked while highlighted, so a little bigger than its place.
+                    val k = if (isTv) 1.08f else 1f
+                    val hw = r.width * k / 2f
+                    val hh = r.height * k / 2f
+                    vm.notePickedFrom(androidx.compose.ui.geometry.Rect(r.center.x - hw, r.center.y - hh, r.center.x + hw, r.center.y + hh), image)
+                }
+                onClick()
+            },
             onLongClick = onLongClick,
         ) {
             Placeholder(title, Modifier.fillMaxSize())

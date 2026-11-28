@@ -77,14 +77,14 @@ private fun PhoneHeroImage(poster: String, wide: String, title: String, meta: Li
     val art = if (landscape) wide.ifBlank { poster } else poster.ifBlank { wide }
     Box(Modifier.fillMaxWidth().aspectRatio(if (landscape) 2.2f else 4f / 5.2f)) {
         Placeholder(title, Modifier.fillMaxSize(), fontSizeSp = 40)
-        NetImage(art, Modifier.fillMaxSize())
+        NetImage(art, Modifier.fillMaxSize().settleIn())
         Box(
             Modifier.fillMaxSize().background(
                 Brush.verticalGradient(0f to Color(0x80000000), 0.2f to Color.Transparent, 0.5f to Color.Transparent, 0.82f to Ember.Bg.copy(alpha = 0.9f), 1f to Ember.Bg)
             )
         )
         Column(
-            Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 24.dp),
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth().riseIn(0).padding(horizontal = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
@@ -108,7 +108,7 @@ private fun PhoneHeroImage(poster: String, wide: String, title: String, meta: Li
 @Composable
 private fun ActionRow(play: String, onPlay: () -> Unit, content: @Composable () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+        Modifier.fillMaxWidth().riseIn(1).padding(horizontal = 20.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {

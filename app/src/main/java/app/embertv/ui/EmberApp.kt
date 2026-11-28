@@ -80,14 +80,22 @@ fun EmberApp(vm: AppViewModel, isTv: Boolean) {
                 } else if (vm.pickingProfile) {
                     ProfilePicker(vm)
                 } else {
-                    // Phones: pages slide in from the right and back out, as on iPhone. Players fade.
+                    // Films and series open like the Apple TV app, growing out of the poster that was
+                    // picked, and sink away on Back. Otherwise: phones slide pages in from the right and
+                    // back out, as on iPhone, and fade players; the TV switches straight over.
                     val depth = vm.stack.size
-                    if (isTv) Screens(vm, isTv, vm.stack.last()) else androidx.compose.animation.AnimatedContent(
+                    androidx.compose.animation.AnimatedContent(
                         targetState = vm.stack.last() to depth,
                         transitionSpec = {
                             val forward = targetState.second >= initialState.second
-                            val player = (if (forward) targetState.first else initialState.first).let { it is Screen.PlayLive || it is Screen.PlayVod || it is Screen.MultiView }
+                            val pushed = targetState.second > initialState.second
+                            val (moving, at) = if (forward) targetState else initialState
+                            val player = moving.let { it is Screen.PlayLive || it is Screen.PlayVod || it is Screen.MultiView }
+                            val zoomed = vm.openedFrom[at] != null
                             when {
+                                isPage(moving) && pushed && (isTv || zoomed) -> pageOpening(zoomed)
+                                isPage(moving) && !forward && (isTv || zoomed) -> pageClosing()
+                                isTv -> androidx.compose.animation.EnterTransition.None togetherWith androidx.compose.animation.ExitTransition.None
                                 player -> androidx.compose.animation.fadeIn() togetherWith androidx.compose.animation.fadeOut()
                                 forward -> androidx.compose.animation.slideInHorizontally { it } togetherWith
                                     (androidx.compose.animation.slideOutHorizontally { -it / 4 } + androidx.compose.animation.fadeOut(targetAlpha = 0.6f))
@@ -97,7 +105,16 @@ fun EmberApp(vm: AppViewModel, isTv: Boolean) {
                         },
                         contentKey = { it.second },
                         label = "pages",
-                    ) { (s, _) -> Screens(vm, isTv, s) }
+                    ) { (s, d) ->
+                        if (isPage(s)) {
+                            // Only a page that's just been opened plays its opening, not one you come back to.
+                            val opening = remember { vm.justOpened == d }
+                            val from = remember { if (opening) vm.openedFrom[d] else null }
+                            PageHost(from, opening) { Screens(vm, isTv, s) }
+                        } else {
+                            Screens(vm, isTv, s)
+                        }
+                    }
                 }
 
                 // Programme reminders

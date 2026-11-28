@@ -160,7 +160,7 @@ private val TRAILING_YEAR = Regex("\\s*[(\\[]\\d{4}[)\\]]\\s*$")
 @Composable
 fun Backdrop(url: String) {
     Box(Modifier.fillMaxSize()) {
-        NetImage(url, Modifier.fillMaxSize())
+        NetImage(url, Modifier.fillMaxSize().settleIn())
         Box(
             Modifier.fillMaxSize().background(
                 Brush.horizontalGradient(
@@ -209,7 +209,7 @@ fun MovieDetailScreen(vm: AppViewModel, movie: Movie) {
                 .padding(horizontal = 64.dp, vertical = 36.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(Modifier.weight(1f)) {
+            Column(Modifier.weight(1f).riseIn(0)) {
                 Text(movie.name, style = Txt.Hero, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.height(12.dp))
                 val meta = listOfNotNull(
@@ -311,6 +311,7 @@ fun MovieDetailScreen(vm: AppViewModel, movie: Movie) {
             Spacer(Modifier.width(48.dp))
             Box(
                 Modifier
+                    .riseIn(1)
                     .width(230.dp)
                     .aspectRatio(2f / 3f)
                     .clip(RoundedCornerShape(16.dp))

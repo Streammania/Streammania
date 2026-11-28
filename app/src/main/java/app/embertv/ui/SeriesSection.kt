@@ -175,7 +175,7 @@ fun SeriesDetailScreen(vm: AppViewModel, series: Series) {
         Backdrop(backdrop)
         val pageScroll = rememberScrollState()
         val pageScope = rememberCoroutineScope()
-        Column(Modifier.fillMaxSize().verticalScroll(pageScroll).padding(start = 64.dp, top = 32.dp, bottom = 16.dp)) {
+        Column(Modifier.fillMaxSize().riseIn(0).verticalScroll(pageScroll).padding(start = 64.dp, top = 32.dp, bottom = 16.dp)) {
             Text(series.name, style = Txt.Hero, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(end = 64.dp))
             Spacer(Modifier.height(8.dp))
             val meta = listOfNotNull(

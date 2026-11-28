@@ -2462,6 +2462,20 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---- Navigation ----
 
+    /** Pages that grew out of a poster when they opened, by their place in the stack, so Back can match. */
+    val openedFrom = mutableMapOf<Int, OpenFrom>()
+
+    /** The place in the stack of the page that's just opened (0 after going back), so only a fresh page plays its opening. */
+    var justOpened = 0
+        private set
+
+    private var pickedFrom: OpenFrom? = null
+
+    /** A poster was picked at [bounds] on screen: the page it opens grows out of it, like the Apple TV app. */
+    fun notePickedFrom(bounds: androidx.compose.ui.geometry.Rect, image: String) {
+        pickedFrom = OpenFrom(bounds, image)
+    }
+
     fun push(screen: Screen) {
         // A channel that comes in several qualities: with Quality to play set to "Ask each time",
         // ask which one before it opens, like films.
@@ -2542,6 +2556,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             notify("Couldn't open ${externalPlayerName()}, so playing here")
         }
         returnKeys.add(lastFocusKey)
+        val depth = stack.size + 1
+        val picked = pickedFrom?.takeIf { System.currentTimeMillis() - it.at < 1_500 }
+        pickedFrom = null
+        if (picked != null && (screen is Screen.MovieDetail || screen is Screen.SeriesDetail)) openedFrom[depth] = picked
+        else openedFrom.remove(depth)
+        justOpened = depth
         stack.add(screen)
     }
 
@@ -2549,6 +2569,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (stack.size <= 1) return
         val wasVod = stack.last() is Screen.PlayVod
         stack.removeAt(stack.lastIndex)
+        justOpened = 0
         // "Stop after this episode" was for the one that was playing.
         if (wasVod) sleepAfterThis = false
         // Give the player a moment to save where it stopped, then share it with the TV.
