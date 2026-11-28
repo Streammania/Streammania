@@ -93,7 +93,7 @@ fun EmberApp(vm: AppViewModel, isTv: Boolean) {
                             val player = moving.let { it is Screen.PlayLive || it is Screen.PlayVod || it is Screen.MultiView }
                             val zoomed = vm.openedFrom[at] != null
                             when {
-                                isPage(moving) && pushed && (isTv || zoomed) -> pageOpening(zoomed)
+                                isPage(moving) && pushed && (isTv || zoomed) -> pageOpening()
                                 isPage(moving) && !forward && (isTv || zoomed) -> pageClosing()
                                 isTv -> androidx.compose.animation.EnterTransition.None togetherWith androidx.compose.animation.ExitTransition.None
                                 player -> androidx.compose.animation.fadeIn() togetherWith androidx.compose.animation.fadeOut()
@@ -110,7 +110,7 @@ fun EmberApp(vm: AppViewModel, isTv: Boolean) {
                             // Only a page that's just been opened plays its opening, not one you come back to.
                             val opening = remember { vm.justOpened == d }
                             val from = remember { if (opening) vm.openedFrom[d] else null }
-                            PageHost(from, opening) { Screens(vm, isTv, s) }
+                            PageHost(from, opening, fadeUp = isTv && from == null) { Screens(vm, isTv, s) }
                         } else {
                             Screens(vm, isTv, s)
                         }

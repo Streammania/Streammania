@@ -2472,8 +2472,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private var pickedFrom: OpenFrom? = null
 
     /** A poster was picked at [bounds] on screen: the page it opens grows out of it, like the Apple TV app. */
-    fun notePickedFrom(bounds: androidx.compose.ui.geometry.Rect, image: String) {
-        pickedFrom = OpenFrom(bounds, image)
+    fun notePickedFrom(bounds: androidx.compose.ui.geometry.Rect, image: String, title: String) {
+        pickedFrom = OpenFrom(bounds, image, title)
     }
 
     fun push(screen: Screen) {

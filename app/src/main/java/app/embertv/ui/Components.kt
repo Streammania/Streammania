@@ -330,11 +330,23 @@ fun FocusBox(
 // ---------- Images ----------
 
 @Composable
-fun NetImage(url: String, modifier: Modifier = Modifier, contentScale: ContentScale = ContentScale.Crop) {
+fun NetImage(
+    url: String,
+    modifier: Modifier = Modifier,
+    contentScale: ContentScale = ContentScale.Crop,
+    /** The picture this one replaces, kept showing until this one's in, so there's no blank moment. */
+    holdFrom: String? = null,
+) {
     if (url.isBlank()) return
     val context = LocalContext.current
     val request = remember(url) {
-        ImageRequest.Builder(context).data(url).crossfade(180).build()
+        ImageRequest.Builder(context)
+            .data(url)
+            .crossfade(180)
+            // Whatever's already in memory shows at once (the same picture at another size, or the
+            // one it replaces) while the sharp one loads, rather than nothing.
+            .placeholderMemoryCacheKey(holdFrom?.takeIf { it.isNotBlank() } ?: url)
+            .build()
     }
     AsyncImage(model = request, contentDescription = null, modifier = modifier, contentScale = contentScale)
 }
@@ -416,7 +428,7 @@ fun PosterCard(
                     val k = if (isTv) 1.08f else 1f
                     val hw = r.width * k / 2f
                     val hh = r.height * k / 2f
-                    vm.notePickedFrom(androidx.compose.ui.geometry.Rect(r.center.x - hw, r.center.y - hh, r.center.x + hw, r.center.y + hh), image)
+                    vm.notePickedFrom(androidx.compose.ui.geometry.Rect(r.center.x - hw, r.center.y - hh, r.center.x + hw, r.center.y + hh), image, title)
                 }
                 onClick()
             },

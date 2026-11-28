@@ -24,6 +24,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import kotlinx.coroutines.launch
@@ -159,8 +161,12 @@ private val TRAILING_YEAR = Regex("\\s*[(\\[]\\d{4}[)\\]]\\s*$")
 /** Full-bleed backdrop with the scrims that keep text readable over any artwork. */
 @Composable
 fun Backdrop(url: String) {
+    // The poster stands in until the wide artwork arrives, then is held until that's in.
+    val last = remember { arrayOf(url) }
+    val hold = last[0].takeIf { it != url }
+    androidx.compose.runtime.SideEffect { last[0] = url }
     Box(Modifier.fillMaxSize()) {
-        NetImage(url, Modifier.fillMaxSize().settleIn())
+        NetImage(url, Modifier.fillMaxSize().settleIn(), holdFrom = hold)
         Box(
             Modifier.fillMaxSize().background(
                 Brush.horizontalGradient(
@@ -255,9 +261,23 @@ fun MovieDetailScreen(vm: AppViewModel, movie: Movie) {
                     }
                 }
                 Spacer(Modifier.height(30.dp))
+                // Once the page has opened and settled, make sure the title's showing (when it all fits).
+                var buttonsFocused by remember { mutableStateOf(false) }
+                LaunchedEffect(buttonsFocused) {
+                    if (buttonsFocused) {
+                        kotlinx.coroutines.delay(1_000)
+                        val info0 = pageList.layoutInfo
+                        val hero = info0.visibleItemsInfo.firstOrNull { it.index == 0 }
+                        val moved = pageList.firstVisibleItemIndex != 0 || pageList.firstVisibleItemScrollOffset != 0
+                        if (buttonsFocused && moved && hero != null && hero.size <= info0.viewportEndOffset - info0.viewportStartOffset) {
+                            pageList.animateScrollToItem(0)
+                        }
+                    }
+                }
                 Row(
                     // Back on the buttons: slide back to the top so the title shows (when it all fits).
                     Modifier.onFocusChanged { state ->
+                        buttonsFocused = state.hasFocus
                         if (state.hasFocus) pageScope.launch {
                             val info0 = pageList.layoutInfo
                             val hero = info0.visibleItemsInfo.firstOrNull { it.index == 0 }
