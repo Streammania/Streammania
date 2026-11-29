@@ -211,7 +211,9 @@ fun PhoneMovieDetail(vm: AppViewModel, movie: Movie) {
 fun PhoneSeriesDetail(vm: AppViewModel, series: Series) {
     val repo = vm.repo ?: return
     val load by rememberLoad(repo, series.seriesId, vm.reloadToken) { repo.seriesInfo(series.seriesId) }
-    val info = (load as? LoadResult.Ok)?.value
+    // Last time's details at once (saved on the device), until the fresh ones (with any new episodes) are in.
+    val saved by produceState<app.embertv.data.SeriesInfo?>(null, repo, series.seriesId) { value = repo.savedSeriesInfo(series.seriesId) }
+    val info = (load as? LoadResult.Ok)?.value ?: saved
     val lastEpisodeId = remember(series.seriesId, vm.stack.size) { vm.prefs.lastEpisode(series.seriesId) }
     val isFav = vm.isFavourite(ContentType.SERIES, series.seriesId)
     var chosenSeason by remember { mutableStateOf<Int?>(null) }
@@ -273,8 +275,8 @@ fun PhoneSeriesDetail(vm: AppViewModel, series: Series) {
                 Spacer(Modifier.height(18.dp))
                 val plot = info?.plot?.takeIf { it.isNotBlank() } ?: series.plot
                 when {
-                    load is LoadResult.Loading -> SkeletonRows(Modifier.height(260.dp), rows = 4, underHeader = false)
-                    load is LoadResult.Err -> ErrorNote((load as LoadResult.Err).message)
+                    info == null && load is LoadResult.Loading -> SkeletonRows(Modifier.height(260.dp), rows = 4, underHeader = false)
+                    info == null && load is LoadResult.Err -> ErrorNote((load as LoadResult.Err).message)
                     plot.isNotBlank() -> Text(plot, style = Txt.Body, color = Ember.Text.copy(alpha = 0.9f), maxLines = 6, overflow = TextOverflow.Ellipsis)
                 }
             }

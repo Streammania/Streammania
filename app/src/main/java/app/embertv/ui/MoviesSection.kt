@@ -145,6 +145,7 @@ private fun MovieGrid(vm: AppViewModel, repo: Repository, categoryId: String, gr
                             badge = badgeText(m.qualities()),
                             favourite = vm.favKeys.contains(favouriteKey(ContentType.MOVIE, m.streamId)),
                             watched = vm.movieWatched(m),
+                            opens = Screen.MovieDetail(m),
                             onClick = { vm.push(Screen.MovieDetail(m)) },
                             onLongClick = { vm.toggleFavourite(vm.favouriteOf(m)) },
                         )

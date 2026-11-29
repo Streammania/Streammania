@@ -77,6 +77,11 @@ class Tmdb(private val key: String) {
     suspend fun extras(kind: String, tmdbId: Int, title: String, year: String): Extras? {
         val cacheKey = "$kind:$tmdbId:$title"
         if (cache.containsKey(cacheKey)) return cache[cacheKey]
+        // Saved on the device from before: cast, trailer and suggestions hardly change.
+        withContext(Dispatchers.IO) { DetailCache.extras(cacheKey) }?.let { saved ->
+            cache[cacheKey] = saved
+            return saved
+        }
         val id = tmdbId.takeIf { it > 0 } ?: find(kind, title, year)
         val result = if (id == null) null else {
             val credits = if (kind == "tv") "aggregate_credits" else "credits"
@@ -107,6 +112,7 @@ class Tmdb(private val key: String) {
             }
         }
         cache[cacheKey] = result
+        if (result != null) withContext(Dispatchers.IO) { DetailCache.saveExtras(cacheKey, result) }
         return result
     }
 

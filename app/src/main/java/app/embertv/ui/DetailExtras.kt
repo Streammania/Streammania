@@ -159,6 +159,7 @@ private fun ActorSheet(vm: AppViewModel, person: CastMember, onDismiss: () -> Un
                                         modifier = Modifier.width(if (isTv) 120.dp else 104.dp),
                                         badge = badgeText(m.qualities()),
                                         watched = vm.movieWatched(m),
+                                        opens = Screen.MovieDetail(m),
                                         onClick = {
                                             onDismiss()
                                             vm.push(Screen.MovieDetail(m))
@@ -178,6 +179,7 @@ private fun ActorSheet(vm: AppViewModel, person: CastMember, onDismiss: () -> Un
                                         image = sr.cover,
                                         focusKey = "actor:s:${sr.seriesId}",
                                         modifier = Modifier.width(if (isTv) 120.dp else 104.dp),
+                                        opens = Screen.SeriesDetail(sr),
                                         onClick = {
                                             onDismiss()
                                             vm.push(Screen.SeriesDetail(sr))
@@ -217,6 +219,7 @@ fun MoreMoviesRow(vm: AppViewModel, movies: List<Movie>, edge: Dp) {
                     badge = badgeText(m.qualities()),
                     watched = vm.movieWatched(m),
                     favourite = vm.favKeys.contains(favouriteKey(ContentType.MOVIE, m.streamId)),
+                    opens = Screen.MovieDetail(m),
                     onClick = { vm.push(Screen.MovieDetail(m)) },
                     onLongClick = { vm.toggleFavourite(vm.favouriteOf(m)) },
                 )
@@ -244,6 +247,7 @@ fun MoreSeriesRow(vm: AppViewModel, series: List<Series>, edge: Dp) {
                     modifier = Modifier.width(if (isTv) 120.dp else 104.dp),
                     badge = badgeText(s.qualities()),
                     favourite = vm.favKeys.contains(favouriteKey(ContentType.SERIES, s.seriesId)),
+                    opens = Screen.SeriesDetail(s),
                     onClick = { vm.push(Screen.SeriesDetail(s)) },
                     onLongClick = { vm.toggleFavourite(vm.favouriteOf(s)) },
                 )

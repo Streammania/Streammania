@@ -622,6 +622,7 @@ fun PhoneMoviesTab(vm: AppViewModel) {
                                 badge = badgeText(m.qualities()),
                                 watched = vm.movieWatched(m),
                                 favourite = vm.favKeys.contains(favouriteKey(ContentType.MOVIE, m.streamId)),
+                                opens = Screen.MovieDetail(m),
                                 onClick = { vm.push(Screen.MovieDetail(m)) },
                                 onLongClick = { vm.toggleFavourite(vm.favouriteOf(m)) },
                             )
@@ -673,6 +674,7 @@ fun PhoneSeriesTab(vm: AppViewModel) {
                                     .ifEmpty { null },
                                 badge = badgeText(s.qualities()),
                                 favourite = vm.favKeys.contains(favouriteKey(ContentType.SERIES, s.seriesId)),
+                                opens = Screen.SeriesDetail(s),
                                 onClick = { vm.push(Screen.SeriesDetail(s)) },
                                 onLongClick = { vm.toggleFavourite(vm.favouriteOf(s)) },
                             )

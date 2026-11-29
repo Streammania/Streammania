@@ -43,8 +43,13 @@ class Repository(val client: XtreamClient) {
     private var allMovies: List<Movie>? = null
     private var allSeries: List<Series>? = null
 
-    private val movieInfos = HashMap<Int, MovieInfo>()
-    private val seriesInfos = HashMap<Int, SeriesInfo>()
+    // The details of the films and series opened most recently: a few dozen at most, so a long
+    // evening's browsing doesn't fill the memory. The rest are saved on the device (DetailCache).
+    private val movieInfos = recent<Int, MovieInfo>(80)
+    private val seriesInfos = recent<Int, SeriesInfo>(24)
+
+    /** This account's name for its saved details (never the password). */
+    private val savedAs = "a" + Integer.toHexString((client.account.server.trim().lowercase() + "|" + client.account.username).hashCode())
 
     private class EpgEntry(val fetchedAt: Long, val items: List<Programme>)
 
@@ -62,8 +67,8 @@ class Repository(val client: XtreamClient) {
         allLive = null
         allMovies = null
         allSeries = null
-        movieInfos.clear()
-        seriesInfos.clear()
+        synchronized(movieInfos) { movieInfos.clear() }
+        synchronized(seriesInfos) { seriesInfos.clear() }
         mergedMovies.clear()
         mergedSeries.clear()
         movieIndex = null
@@ -117,7 +122,7 @@ class Repository(val client: XtreamClient) {
         seriesIndex = null
         seriesSearch = null
         // Episode lists too, so a show's new episodes turn up.
-        seriesInfos.clear()
+        synchronized(seriesInfos) { seriesInfos.clear() }
         return Fresh(movieCount, seriesCount)
     }
 
@@ -426,14 +431,40 @@ class Repository(val client: XtreamClient) {
         return result
     }
 
-    fun peekMovieInfo(id: Int): MovieInfo? = movieInfos[id]
-    fun peekSeriesInfo(id: Int): SeriesInfo? = seriesInfos[id]
+    fun peekMovieInfo(id: Int): MovieInfo? = synchronized(movieInfos) { movieInfos[id] }
+    fun peekSeriesInfo(id: Int): SeriesInfo? = synchronized(seriesInfos) { seriesInfos[id] }
 
-    suspend fun movieInfo(id: Int): MovieInfo =
-        movieInfos[id] ?: client.movieInfo(id).also { movieInfos[id] = it }
+    /**
+     * A film's details: kept from earlier, or saved on the device from before (a film's details
+     * hardly change, so there's no need to ask the provider again), or from the provider.
+     */
+    suspend fun movieInfo(id: Int): MovieInfo {
+        peekMovieInfo(id)?.let { return it }
+        withContext(Dispatchers.IO) { DetailCache.movieInfo(savedAs, id) }?.let { saved ->
+            synchronized(movieInfos) { movieInfos[id] = saved }
+            return saved
+        }
+        val fresh = client.movieInfo(id)
+        synchronized(movieInfos) { movieInfos[id] = fresh }
+        withContext(Dispatchers.IO) { DetailCache.saveMovieInfo(savedAs, id, fresh) }
+        return fresh
+    }
 
-    suspend fun seriesInfo(id: Int): SeriesInfo =
-        seriesInfos[id] ?: client.seriesInfo(id).also { seriesInfos[id] = it }
+    /**
+     * A series' details, fresh from the provider once each time the app's open (new episodes
+     * arrive), then kept. Saved on the device too, for [savedSeriesInfo].
+     */
+    suspend fun seriesInfo(id: Int): SeriesInfo {
+        peekSeriesInfo(id)?.let { return it }
+        val fresh = client.seriesInfo(id)
+        synchronized(seriesInfos) { seriesInfos[id] = fresh }
+        withContext(Dispatchers.IO) { DetailCache.saveSeriesInfo(savedAs, id, fresh) }
+        return fresh
+    }
+
+    /** The series' details as last seen: kept from earlier, or saved on the device. Shown while the fresh ones load. */
+    suspend fun savedSeriesInfo(id: Int): SeriesInfo? =
+        peekSeriesInfo(id) ?: withContext(Dispatchers.IO) { DetailCache.seriesInfo(savedAs, id) }
 
     /** Returns cached guide data if it is fresh and still covers the present. */
     fun cachedEpg(streamId: Int): List<Programme>? {
@@ -510,3 +541,8 @@ class Repository(val client: XtreamClient) {
 
 /** How many titles the Recently added group shows. */
 private const val RECENT_LIMIT = 300
+
+/** A map that keeps only the [max] most recently used entries. */
+private fun <K, V> recent(max: Int): LinkedHashMap<K, V> = object : LinkedHashMap<K, V>(16, 0.75f, true) {
+    override fun removeEldestEntry(eldest: MutableMap.MutableEntry<K, V>?): Boolean = size > max
+}

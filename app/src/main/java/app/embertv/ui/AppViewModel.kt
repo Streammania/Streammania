@@ -62,6 +62,7 @@ import app.embertv.data.favouriteKey
 import app.embertv.data.normalizeServer
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import app.embertv.data.DetailCache
 import app.embertv.data.WeatherNow
 import app.embertv.data.WeatherPlace
 import kotlinx.coroutines.async
@@ -794,6 +795,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         repo = null
         accountInfo = null
         HomeCache.clear(getApplication())
+        DetailCache.clear()
         resetBrowsing()
     }
 
@@ -994,8 +996,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun reload() {
         repo?.clearCaches()
-        // Refresh everything means fresh rows, not last time's.
+        // Refresh everything means fresh rows and details, not last time's.
         HomeCache.clear(getApplication())
+        DetailCache.clear()
         vodCheckedAt = System.currentTimeMillis()
         reloadToken++
     }
@@ -3192,6 +3195,30 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    private var prefetching: kotlinx.coroutines.Job? = null
+
+    /**
+     * Resting on a poster on the TV: its page's details (and extras) start loading, so they're
+     * there when it's opened. Moving on before half a second cancels it; once asked for, a fetch
+     * is allowed to finish so its answer's kept.
+     */
+    fun prefetch(screen: Screen) {
+        val r = repo ?: return
+        prefetching?.cancel()
+        prefetching = viewModelScope.launch {
+            delay(450)
+            viewModelScope.launch {
+                runCatching {
+                    when (screen) {
+                        is Screen.MovieDetail -> movieExtras(screen.movie, r.movieInfo(screen.movie.streamId))
+                        is Screen.SeriesDetail -> seriesExtras(screen.series, r.seriesInfo(screen.series.seriesId))
+                        else -> Unit
+                    }
+                }
+            }
+        }
+    }
+
     suspend fun movieExtras(m: Movie, info: app.embertv.data.MovieInfo?): app.embertv.data.Extras? =
         tmdb?.extras("movie", info?.tmdbId ?: 0, m.name, info?.year ?: "")
 
@@ -3848,6 +3875,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     // Runs last, so everything above is set up before the saved profile and sign-in are restored.
     init {
+        DetailCache.init(getApplication<android.app.Application>().cacheDir)
         profiles.addAll(prefs.profiles)
         if (profiles.isEmpty()) {
             profiles.add(Profile(MAIN_PROFILE, "Me", 0))

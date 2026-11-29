@@ -399,6 +399,8 @@ fun PosterCard(
     /** A tick in the corner for films already watched. */
     watched: Boolean = false,
     onFocused: (() -> Unit)? = null,
+    /** The page it opens: resting on it on the TV starts loading that page's details, so it opens filled in. */
+    opens: Screen? = null,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
 ) {
@@ -420,6 +422,7 @@ fun PosterCard(
             onFocusChange = {
                 focused = it
                 if (it) onFocused?.invoke()
+                if (it && opens != null) vm.prefetch(opens)
                 ambient?.invoke(if (it) image else null)
             },
             onClick = {

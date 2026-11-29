@@ -225,6 +225,7 @@ private fun MovieShelf(vm: AppViewModel, title: String, movies: List<Movie>, key
                     modifier = Modifier.width(if (LocalIsTv.current) 140.dp else 118.dp),
                     badge = badgeText(m.qualities()),
                     favourite = vm.favKeys.contains(favouriteKey(ContentType.MOVIE, m.streamId)),
+                    opens = Screen.MovieDetail(m),
                     onClick = { vm.push(Screen.MovieDetail(m)) },
                     onLongClick = { vm.toggleFavourite(vm.favouriteOf(m)) },
                 )
@@ -249,6 +250,7 @@ private fun SeriesShelf(vm: AppViewModel, title: String, series: List<Series>, k
                     modifier = Modifier.width(if (LocalIsTv.current) 140.dp else 118.dp),
                     badge = badgeText(s.qualities()),
                     favourite = vm.favKeys.contains(favouriteKey(ContentType.SERIES, s.seriesId)),
+                    opens = Screen.SeriesDetail(s),
                     onClick = { vm.push(Screen.SeriesDetail(s)) },
                     onLongClick = { vm.toggleFavourite(vm.favouriteOf(s)) },
                 )

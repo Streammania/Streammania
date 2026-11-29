@@ -394,6 +394,7 @@ private fun LazyListScope.homeRows(
                                     badge = badgeText(m.qualities()),
                                     favourite = vm.favKeys.contains(favouriteKey(ContentType.MOVIE, m.streamId)),
                                     watched = vm.movieWatched(m),
+                                    opens = Screen.MovieDetail(m),
                                     onClick = { vm.push(Screen.MovieDetail(m)) },
                                     onLongClick = { vm.toggleFavourite(vm.favouriteOf(m)) },
                                 )
@@ -471,6 +472,7 @@ private fun LazyListScope.homeRows(
                                 focusKey = "home:$rowId:${f.key}",
                                 modifier = Modifier.width(posterWidth),
                                 favourite = true,
+                                opens = if (f.type == ContentType.MOVIE) Screen.MovieDetail(f.toMovie()) else Screen.SeriesDetail(f.toSeries()),
                                 onClick = {
                                     if (f.type == ContentType.MOVIE) vm.push(Screen.MovieDetail(f.toMovie()))
                                     else vm.push(Screen.SeriesDetail(f.toSeries()))
@@ -530,6 +532,7 @@ private fun LazyListScope.homeRows(
                                     badge = badgeText(m.qualities()),
                                     favourite = vm.favKeys.contains(favouriteKey(ContentType.MOVIE, m.streamId)),
                                     watched = vm.movieWatched(m),
+                                    opens = Screen.MovieDetail(m),
                                     onClick = { vm.push(Screen.MovieDetail(m)) },
                                     onLongClick = { vm.toggleFavourite(vm.favouriteOf(m)) },
                                 )
@@ -560,6 +563,7 @@ private fun LazyListScope.homeRows(
                                     modifier = Modifier.width(posterWidth),
                                     badge = badgeText(s.qualities()),
                                     favourite = vm.favKeys.contains(favouriteKey(ContentType.SERIES, s.seriesId)),
+                                    opens = Screen.SeriesDetail(s),
                                     onClick = { vm.push(Screen.SeriesDetail(s)) },
                                     onLongClick = { vm.toggleFavourite(vm.favouriteOf(s)) },
                                 )
@@ -589,6 +593,7 @@ private fun LazyListScope.homeRows(
                                 subtitle = "New episodes",
                                 badge = badgeText(s.qualities()),
                                 favourite = vm.favKeys.contains(favouriteKey(ContentType.SERIES, s.seriesId)),
+                                opens = Screen.SeriesDetail(s),
                                 onClick = { vm.push(Screen.SeriesDetail(s)) },
                                 // Hold to clear it from this row.
                                 onLongClick = { vm.noteSeriesSeen(s.seriesId) },
@@ -617,6 +622,7 @@ private fun LazyListScope.homeRows(
                                     badge = badgeText(item.qualities()),
                                     favourite = vm.favKeys.contains(favouriteKey(ContentType.MOVIE, item.streamId)),
                                     watched = vm.movieWatched(item),
+                                    opens = Screen.MovieDetail(item),
                                     onClick = { vm.push(Screen.MovieDetail(item)) },
                                     onLongClick = { vm.toggleFavourite(vm.favouriteOf(item)) },
                                 )
@@ -627,6 +633,7 @@ private fun LazyListScope.homeRows(
                                     modifier = Modifier.width(posterWidth),
                                     badge = badgeText(item.qualities()),
                                     favourite = vm.favKeys.contains(favouriteKey(ContentType.SERIES, item.seriesId)),
+                                    opens = Screen.SeriesDetail(item),
                                     onClick = { vm.push(Screen.SeriesDetail(item)) },
                                     onLongClick = { vm.toggleFavourite(vm.favouriteOf(item)) },
                                 )

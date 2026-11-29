@@ -131,6 +131,7 @@ private fun SeriesGrid(vm: AppViewModel, repo: Repository, categoryId: String, g
                                 .ifEmpty { null },
                             badge = badgeText(s.qualities()),
                             favourite = vm.favKeys.contains(favouriteKey(ContentType.SERIES, s.seriesId)),
+                            opens = Screen.SeriesDetail(s),
                             onClick = { vm.push(Screen.SeriesDetail(s)) },
                             onLongClick = { vm.toggleFavourite(vm.favouriteOf(s)) },
                         )
@@ -156,7 +157,10 @@ internal fun startingEpisode(info: SeriesInfo, lastEpisodeId: Int?): Episode? {
 fun SeriesDetailScreen(vm: AppViewModel, series: Series) {
     val repo = vm.repo ?: return
     val load by rememberLoad(repo, series.seriesId, vm.reloadToken) { repo.seriesInfo(series.seriesId) }
-    val info = (load as? LoadResult.Ok)?.value
+    // Last time's details at once (saved on the device), until the fresh ones (with any new episodes) are in.
+    val saved by produceState<app.embertv.data.SeriesInfo?>(null, repo, series.seriesId) { value = repo.savedSeriesInfo(series.seriesId) }
+    val info = (load as? LoadResult.Ok)?.value ?: saved
+    val waiting = info == null && load is LoadResult.Loading
     val lastEpisodeId = remember(series.seriesId, vm.stack.size) { vm.prefs.lastEpisode(series.seriesId) }
     val isFav = vm.isFavourite(ContentType.SERIES, series.seriesId)
     var chosenSeason by remember { mutableStateOf<Int?>(null) }
@@ -193,7 +197,7 @@ fun SeriesDetailScreen(vm: AppViewModel, series: Series) {
             Spacer(Modifier.height(10.dp))
             val plot = focusedEpisode?.plot?.takeIf { it.isNotBlank() } ?: info?.plot ?: series.plot
             Text(
-                if (load is LoadResult.Loading) "Loading episodes…" else plot,
+                if (waiting) "Loading episodes…" else plot,
                 style = Txt.Body,
                 color = Ember.Text.copy(alpha = 0.9f),
                 // Always two lines' worth of room, at any text size, so the page doesn't jump
@@ -233,7 +237,7 @@ fun SeriesDetailScreen(vm: AppViewModel, series: Series) {
                     onClick = { vm.toggleFavourite(vm.favouriteOf(series)) },
                 )
             }
-            if (load is LoadResult.Err) {
+            if (info == null && load is LoadResult.Err) {
                 Spacer(Modifier.height(16.dp))
                 ErrorNote((load as LoadResult.Err).message)
             }
