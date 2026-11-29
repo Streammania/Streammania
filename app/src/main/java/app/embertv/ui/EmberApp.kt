@@ -80,11 +80,13 @@ fun EmberApp(vm: AppViewModel, isTv: Boolean) {
                 } else if (vm.pickingProfile) {
                     ProfilePicker(vm)
                 } else {
-                    // Films and series open like the Apple TV app, growing out of the poster that was
-                    // picked, and sink away on Back. Otherwise: phones slide pages in from the right and
-                    // back out, as on iPhone, and fade players; the TV switches straight over.
+                    // The TV switches straight over, films and series included: a Fire Stick can't
+                    // build a whole page and animate it at once without feeling slow, and nothing
+                    // feels quicker than the page simply being there. Phones: films and series grow
+                    // out of the poster that was picked, like the Apple TV app, and sink away on Back;
+                    // other pages slide in from the right and back out, as on iPhone; players fade.
                     val depth = vm.stack.size
-                    androidx.compose.animation.AnimatedContent(
+                    if (isTv) Screens(vm, isTv, vm.stack.last()) else androidx.compose.animation.AnimatedContent(
                         targetState = vm.stack.last() to depth,
                         transitionSpec = {
                             val forward = targetState.second >= initialState.second
@@ -108,11 +110,9 @@ fun EmberApp(vm: AppViewModel, isTv: Boolean) {
                     ) { (s, d) ->
                         if (isPage(s)) {
                             // Only a page that's just been opened plays its opening, not one you come back to.
-                            // Phones grow it out of the poster; the TV fades it up, which a Fire Stick
-                            // draws far more easily.
                             val opening = remember { vm.justOpened == d }
-                            val from = remember { if (opening && !isTv) vm.openedFrom[d] else null }
-                            PageHost(from, opening, fadeUp = isTv) { Screens(vm, isTv, s) }
+                            val from = remember { if (opening) vm.openedFrom[d] else null }
+                            PageHost(from, opening, fadeUp = false) { Screens(vm, isTv, s) }
                         } else {
                             Screens(vm, isTv, s)
                         }

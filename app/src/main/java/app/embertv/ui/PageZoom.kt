@@ -44,10 +44,10 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
- * Films and series open like the Apple TV app. On phones the page grows out of the poster that was
- * picked, the poster melting into it as it fills the screen, while what was behind dims; on the TV
- * it fades up quickly, which a Fire Stick draws far more easily. Then the artwork settles and the
- * words rise into place. Back lets the page sink away.
+ * Films and series open like the Apple TV app on phones: the page grows out of the poster that was
+ * picked, the poster melting into it as it fills the screen, while what was behind dims. Then the
+ * artwork settles and the words rise into place. Back lets the page sink away. (The TV opens pages
+ * straight away: a Fire Stick can't build a page and animate it at once without feeling slow.)
  *
  * Kept quick on a Fire Stick: it starts the moment the new page has been drawn once, runs about a
  * third of a second, the poster comes from memory rather than loading again, and what's behind is

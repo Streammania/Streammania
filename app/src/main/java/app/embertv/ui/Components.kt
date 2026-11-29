@@ -423,13 +423,9 @@ fun PosterCard(
                 ambient?.invoke(if (it) image else null)
             },
             onClick = {
-                where[0]?.takeIf { it.isAttached }?.let { c ->
-                    val r = c.boundsInRoot()
-                    // On the TV it's picked while highlighted, so a little bigger than its place.
-                    val k = if (isTv) 1.08f else 1f
-                    val hw = r.width * k / 2f
-                    val hh = r.height * k / 2f
-                    vm.notePickedFrom(androidx.compose.ui.geometry.Rect(r.center.x - hw, r.center.y - hh, r.center.x + hw, r.center.y + hh), image, title)
+                // Phones: the page it opens grows out of it. (The TV opens pages straight away.)
+                if (!isTv) where[0]?.takeIf { it.isAttached }?.let { c ->
+                    vm.notePickedFrom(c.boundsInRoot(), image, title)
                 }
                 onClick()
             },
