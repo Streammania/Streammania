@@ -508,7 +508,7 @@ private fun BoxScope.ErrorCard(message: String, hint: String, keys: List<Hint> =
             .align(Alignment.Center)
             .padding(24.dp)
             .widthIn(max = 480.dp)
-            .glassSurface(RoundedCornerShape(26.dp), Color(0xD9141418))
+            .liquidGlass(RoundedCornerShape(28.dp))
             .padding(horizontal = 28.dp, vertical = 26.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -1285,7 +1285,7 @@ private fun TimeshiftPanel(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(EmberIcons.Pause, null, tint = Ember.Text, modifier = Modifier.size(if (isTv) 30.dp else 26.dp))
             Spacer(Modifier.width(12.dp))
-            Text("Paused", style = Txt.Title.copy(fontSize = if (isTv) 26.sp else 22.sp))
+            Text("Paused", style = Txt.Title.copy(fontSize = if (isTv) 26.tsp else 22.tsp))
             Spacer(Modifier.width(14.dp))
             Text(if (behindMs < 10_000) "at live" else "${clockLength(behindMs)} behind live", style = Txt.Label, color = Ember.Dim)
         }
@@ -1532,7 +1532,7 @@ private fun BoxScope.ZapList(
             .fillMaxHeight()
             .padding(if (isTv) 28.dp else 12.dp)
             .width(if (isTv) 420.dp else 340.dp)
-            .glassSurface(RoundedCornerShape(26.dp), Color(0xE0141418))
+            .liquidGlass(RoundedCornerShape(28.dp), Color(0xE61B1B21))
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { }
             .padding(top = 20.dp)
     ) {
@@ -2383,7 +2383,7 @@ private fun PlayerButton(
         ) {
             if (text != null) {
                 // A word instead of an icon, like "4K" for the quality button.
-                Text(text, style = Txt.Label.copy(fontSize = 14.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.4.sp), color = tint, maxLines = 1)
+                Text(text, style = Txt.Label.copy(fontSize = 14.tsp, fontWeight = FontWeight.Bold, letterSpacing = 0.4.sp), color = tint, maxLines = 1)
             } else Box(contentAlignment = Alignment.Center) {
                 Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(if (badge != null) 28.dp else 22.dp))
                 // The seconds inside the skip arrows, as on Apple TV.
@@ -2391,7 +2391,7 @@ private fun PlayerButton(
             }
             if (label != null) {
                 Spacer(Modifier.width(9.dp))
-                Text(label, style = Txt.Label.copy(fontSize = 16.sp, fontWeight = FontWeight.SemiBold), color = tint, maxLines = 1)
+                Text(label, style = Txt.Label.copy(fontSize = 16.tsp, fontWeight = FontWeight.SemiBold), color = tint, maxLines = 1)
             }
         }
     }
@@ -2589,7 +2589,7 @@ private fun VodTouchOverlay(
             IconCircleButton(EmberIcons.Close, "Close", size = 40.dp, background = ControlBg, glass = true, onClick = onBack)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(item.title, style = Txt.Label.copy(fontSize = 16.sp, fontWeight = FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(item.title, style = Txt.Label.copy(fontSize = 16.tsp, fontWeight = FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (item.subtitle.isNotBlank()) {
                     Text(item.subtitle, style = Txt.Caption, color = Color(0xFFCFCFD4), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
@@ -2668,7 +2668,7 @@ internal fun GlassPill(label: String, icon: ImageVector, onClick: () -> Unit) {
     ) {
         Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
         Spacer(Modifier.width(7.dp))
-        Text(label, style = Txt.Caption.copy(fontSize = 13.sp, fontWeight = FontWeight.SemiBold), color = Color.White, maxLines = 1)
+        Text(label, style = Txt.Caption.copy(fontSize = 13.tsp, fontWeight = FontWeight.SemiBold), color = Color.White, maxLines = 1)
     }
 }
 
@@ -2762,7 +2762,7 @@ private fun UpNextCard(next: VodItem, secondsLeft: Int?, remainingMs: Long?, onP
     Row(
         Modifier
             .width(if (isTv) 500.dp else 340.dp)
-            .glassSurface(RoundedCornerShape(24.dp), Color(0xF2121216))
+            .liquidGlass(RoundedCornerShape(24.dp))
             .padding(if (isTv) 14.dp else 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -2969,7 +2969,7 @@ private fun BoxScope.TrackPanel(
                 Favourite(ContentType.MOVIE, item.contentId, item.title, item.image.ifBlank { item.seriesCover }, ext = item.ext)
             }
             val on = vm.isFavourite(fav.type, fav.id)
-            SheetSection(if (sid != null) "This series" else "This film")
+            SheetSection(if (sid != null) "This series" else "This movie")
             ZapAction(if (on) EmberIcons.StarFilled else EmberIcons.Star, if (on) "Remove from favourites" else "Add to favourites", "") {
                 vm.toggleFavourite(fav)
             }
@@ -3020,7 +3020,7 @@ private fun BoxScope.SidePanel(onDismiss: () -> Unit, content: @Composable Colum
             .fillMaxHeight()
             .padding(if (isTv) 28.dp else 12.dp)
             .width(if (isTv) 340.dp else 300.dp)
-            .glassSurface(RoundedCornerShape(26.dp), Color(0xE0141418))
+            .liquidGlass(RoundedCornerShape(28.dp), Color(0xE61B1B21))
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { }
             .verticalScroll(androidx.compose.foundation.rememberScrollState())
             .padding(horizontal = 16.dp, vertical = 20.dp),

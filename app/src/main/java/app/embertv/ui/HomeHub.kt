@@ -188,7 +188,8 @@ internal suspend fun loadHomeFeed(repo: Repository, onProgress: ((HomeFeed) -> U
         launch {
             val got = firstFilled(seriesCats.await(), want = 2, tries = 4) { repo.series(it.id) }
             got.forEach { recentSeries += it.second }
-            seriesRows = got.map { (c, items) -> c to items.take(24) }
+            // Shows with new episodes first.
+            seriesRows = got.map { (c, items) -> c to items.sortedByDescending { it.latest() }.take(24) }
             done("series")
         },
     ).joinAll()
@@ -279,7 +280,7 @@ fun ContinueCard(entry: HistoryEntry, width: Dp, onClick: () -> Unit, onLongClic
                         .background(Color(0xE6FFFFFF))
                         .padding(horizontal = 7.dp, vertical = 2.dp)
                 ) {
-                    Text("NEXT EPISODE", style = Txt.Caption.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold), color = Color.Black)
+                    Text("NEXT EPISODE", style = Txt.Caption.copy(fontSize = 11.tsp, fontWeight = FontWeight.Bold), color = Color.Black)
                 }
             }
         }
@@ -1211,7 +1212,7 @@ private fun ComingUpCard(
             // When: the clock time, and how long until it. About to start reads like live
             // elsewhere: a red dot and red words.
             Row(verticalAlignment = Alignment.Bottom) {
-                Text(formatClock(programme.start), style = Txt.Title.copy(fontSize = 24.sp, fontWeight = FontWeight.Bold), color = text)
+                Text(formatClock(programme.start), style = Txt.Title.copy(fontSize = 24.tsp, fontWeight = FontWeight.Bold), color = text)
                 Spacer(Modifier.width(8.dp))
                 Row(Modifier.padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (soon) {

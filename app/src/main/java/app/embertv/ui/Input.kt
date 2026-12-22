@@ -90,7 +90,7 @@ fun EntryRow(
                 val shown = if (masked) "•".repeat(value.length) else value
                 Text(
                     shown.ifEmpty { placeholder },
-                    style = Txt.Body.copy(fontSize = 18.sp),
+                    style = Txt.Body.copy(fontSize = 18.tsp),
                     color = when {
                         isFocused && value.isEmpty() -> Color(0xFF8E8E93)
                         isFocused -> Color.Black
@@ -156,7 +156,7 @@ fun TextEntryDialog(
                     value = value,
                     onValueChange = onValueChange,
                     singleLine = true,
-                    textStyle = Txt.Body.copy(color = Ember.Text, fontSize = 20.sp),
+                    textStyle = Txt.Body.copy(color = Ember.Text, fontSize = 20.tsp),
                     cursorBrush = SolidColor(Ember.Text),
                     keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = imeAction),
                     keyboardActions = KeyboardActions(onAny = { close() }),
@@ -192,7 +192,7 @@ fun TextEntryDialog(
                             contentAlignment = Alignment.CenterStart,
                         ) {
                             if (value.isEmpty() && placeholder.isNotEmpty()) {
-                                Text(placeholder, style = Txt.Body.copy(color = Ember.Faint, fontSize = 20.sp))
+                                Text(placeholder, style = Txt.Body.copy(color = Ember.Faint, fontSize = 20.tsp))
                             }
                             inner()
                         }

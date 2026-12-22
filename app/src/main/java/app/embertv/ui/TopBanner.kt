@@ -108,12 +108,12 @@ object BannerModes {
 
     /** Each choice with its name and a line about it, in the order the picker lists them. */
     val ALL = listOf(
-        Triple(AUTO, "Automatic", "Your teams when they're playing, what you were just watching, holiday films in season, and the clock and weather the rest of the time"),
+        Triple(AUTO, "Automatic", "Your teams when they're playing, what you were just watching, holiday movies in season, and the clock and weather the rest of the time"),
         Triple(ROTATE, "Take turns", "Moves between the clock and the ones ticked below every 15 seconds"),
         Triple(CLOCK, "Clock & weather", "A big clock, the weather where you are and what's on now"),
         Triple(RESUME, "Pick up where you left off", "What you were last watching, ready to carry on"),
         Triple(TEAMS, "Your teams", "Live scores, where to watch and their next games"),
-        Triple(HOLIDAY, "Holiday", "Christmas films from mid-November, Halloween in October; the clock at other times"),
+        Triple(HOLIDAY, "Holiday", "Christmas movies from mid-November, Halloween in October; the clock at other times"),
         Triple(OFF, "Off", "No banner: Home starts with your rows"),
     )
 
@@ -130,7 +130,7 @@ enum class Holiday(
     val titleWords: Regex,
 ) {
     CHRISTMAS(
-        "Christmas Films",
+        "Christmas Movies",
         "CHRISTMAS ON STREAMMANIA",
         "festive",
         "Christmas",
@@ -138,7 +138,7 @@ enum class Holiday(
         Regex("(?i)christmas|xmas|x-mas|\\bsanta\\b|grinch|nativity|jingle|sleigh|reindeer|\\belf\\b|\\bnoel\\b"),
     ),
     HALLOWEEN(
-        "Halloween Films",
+        "Halloween Movies",
         "HALLOWEEN ON STREAMMANIA",
         "spooky",
         "Halloween",
@@ -853,9 +853,9 @@ private fun TvHolidayBanner(vm: AppViewModel, onCustomise: () -> Unit) {
                 Spacer(Modifier.height(6.dp))
                 Text(
                     when {
-                        picks == null -> "Gathering ${holiday.kind} films from your provider…"
-                        films.isEmpty() -> "No ${holiday.search} films found in your lists yet. Search to look through everything."
-                        else -> "${films.size} ${holiday.kind} films from your provider, all in one place."
+                        picks == null -> "Gathering ${holiday.kind} movies from your provider…"
+                        films.isEmpty() -> "No ${holiday.search} movies found in your lists yet. Search to look through everything."
+                        else -> "${films.size} ${holiday.kind} movies from your provider, all in one place."
                     },
                     style = Txt.Body,
                     color = Ember.Text.copy(alpha = 0.85f),
@@ -1044,10 +1044,10 @@ private fun PhoneClockBanner(vm: AppViewModel, repo: Repository, top: Dp) {
                 .graphicsLayer { alpha = if (late) 0.8f else 1f },
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Greeting(vm, Txt.Label.copy(fontSize = 17.sp, fontWeight = FontWeight.SemiBold))
+            Greeting(vm, Txt.Label.copy(fontSize = 17.tsp, fontWeight = FontWeight.SemiBold))
             ClockAndDate(
                 clockStyle = Txt.LargeTitle.copy(fontSize = 78.sp, lineHeight = 82.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-3).sp),
-                dateStyle = Txt.Label.copy(fontSize = 17.sp),
+                dateStyle = Txt.Label.copy(fontSize = 17.tsp),
                 center = true,
             )
             if (place != null) {
@@ -1059,13 +1059,13 @@ private fun PhoneClockBanner(vm: AppViewModel, repo: Repository, top: Dp) {
                 }
                 Text(
                     listOfNotNull(place.name, weather?.let { Weather.describe(it.code) }, weather?.let { "H ${it.high}°  L ${it.low}°" }).joinToString("  ·  "),
-                    style = Txt.Caption.copy(fontSize = 14.sp),
+                    style = Txt.Caption.copy(fontSize = 14.tsp),
                     color = Ember.Text.copy(alpha = 0.8f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(horizontal = 20.dp),
                 )
-                WeatherNotes(weather, Txt.Caption.copy(fontSize = 14.sp), center = true)
+                WeatherNotes(weather, Txt.Caption.copy(fontSize = 14.tsp), center = true)
             }
             Spacer(Modifier.height(14.dp))
             if (onNow.channels.isNotEmpty()) {
@@ -1133,7 +1133,7 @@ private fun PhoneTeamsBanner(vm: AppViewModel, soonOnly: Boolean, top: Dp) {
                         Spacer(Modifier.height(6.dp))
                         Text(
                             "Choose your teams, and their games show here.",
-                            style = Txt.Caption.copy(fontSize = 14.sp),
+                            style = Txt.Caption.copy(fontSize = 14.tsp),
                             color = Ember.Text.copy(alpha = 0.8f),
                             textAlign = TextAlign.Center,
                         )
@@ -1144,7 +1144,7 @@ private fun PhoneTeamsBanner(vm: AppViewModel, soonOnly: Boolean, top: Dp) {
                         BannerCrest(team.asScore(), 64.dp)
                         Spacer(Modifier.height(10.dp))
                         Text(team.name, style = Txt.Title.copy(fontWeight = FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text("No games in the next few weeks", style = Txt.Caption.copy(fontSize = 14.sp), color = Ember.Dim)
+                        Text("No games in the next few weeks", style = Txt.Caption.copy(fontSize = 14.tsp), color = Ember.Dim)
                     }
                     else -> {
                         MatchEyebrow(match)
@@ -1165,7 +1165,7 @@ private fun PhoneTeamsBanner(vm: AppViewModel, soonOnly: Boolean, top: Dp) {
                         val channel = matchChannel(vm, match)
                         Text(
                             listOfNotNull(match.league.name, channel?.let { "On $it" }).joinToString("  ·  "),
-                            style = Txt.Caption.copy(fontSize = 14.sp),
+                            style = Txt.Caption.copy(fontSize = 14.tsp),
                             color = Ember.Text.copy(alpha = 0.8f),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -1223,11 +1223,11 @@ private fun PhoneHolidayBanner(vm: AppViewModel, top: Dp) {
             Spacer(Modifier.height(4.dp))
             Text(
                 when {
-                    picks == null -> "Gathering ${holiday.kind} films…"
+                    picks == null -> "Gathering ${holiday.kind} movies…"
                     films.isEmpty() -> "None found in your lists yet."
-                    else -> "${films.size} ${holiday.kind} films from your provider"
+                    else -> "${films.size} ${holiday.kind} movies from your provider"
                 },
-                style = Txt.Caption.copy(fontSize = 14.sp),
+                style = Txt.Caption.copy(fontSize = 14.tsp),
                 color = Ember.Text.copy(alpha = 0.85f),
             )
             Spacer(Modifier.height(14.dp))
@@ -1493,7 +1493,7 @@ private fun PhoneResumeBanner(vm: AppViewModel, repo: Repository) {
                 overflow = TextOverflow.Ellipsis,
             )
             if (e.subtitle.isNotBlank()) {
-                Text(e.subtitle, style = Txt.Caption.copy(fontSize = 14.sp), color = Ember.Text.copy(alpha = 0.85f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(e.subtitle, style = Txt.Caption.copy(fontSize = 14.tsp), color = Ember.Text.copy(alpha = 0.85f), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Spacer(Modifier.height(10.dp))
             ResumeProgress(e, 120.dp)
@@ -1555,7 +1555,7 @@ fun BannerPickerDialog(vm: AppViewModel, onDone: () -> Unit) {
                 for ((id, name, about) in listOf(
                     Triple("teams", "Your teams", "When they're playing, or about to"),
                     Triple("resume", "Pick up where you left off", "What you were last watching"),
-                    Triple("holiday", "Holiday films", "Christmas from mid-November, Halloween in October"),
+                    Triple("holiday", "Holiday movies", "Christmas from mid-November, Halloween in October"),
                 )) {
                     val on = id in vm.autoBanners
                     SheetOption(

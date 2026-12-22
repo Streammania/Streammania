@@ -148,7 +148,7 @@ fun LivePreview(vm: AppViewModel, channel: Channel?, modifier: Modifier = Modifi
                     .background(Ember.Live)
                     .padding(horizontal = 6.dp, vertical = 2.dp)
             ) {
-                Text("LIVE", style = Txt.Caption.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold), color = Color.White)
+                Text("LIVE", style = Txt.Caption.copy(fontSize = 11.tsp, fontWeight = FontWeight.Bold), color = Color.White)
             }
         }
     }

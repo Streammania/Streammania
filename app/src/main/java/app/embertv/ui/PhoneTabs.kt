@@ -315,7 +315,7 @@ private fun PhoneGuideInfo(focus: GuideFocus?, now: Long, onWatch: () -> Unit, o
             )
         }
         Spacer(Modifier.height(3.dp))
-        Text(p.title, style = Txt.Headline.copy(fontSize = 20.sp, fontWeight = FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(p.title, style = Txt.Headline.copy(fontSize = 20.tsp, fontWeight = FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
         Spacer(Modifier.height(3.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             val timing = if (live) {
@@ -323,7 +323,7 @@ private fun PhoneGuideInfo(focus: GuideFocus?, now: Long, onWatch: () -> Unit, o
             } else {
                 "${formatDay(p.start, now)}  ${formatClock(p.start)} – ${formatClock(p.end)}"
             }
-            Text(timing, style = Txt.Caption.copy(fontSize = 13.sp, letterSpacing = 0.sp), color = Ember.Dim, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
+            Text(timing, style = Txt.Caption.copy(fontSize = 13.tsp, letterSpacing = 0.sp), color = Ember.Dim, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
             if (live) {
                 Spacer(Modifier.width(10.dp))
                 ProgressBar(p.progress(now), Modifier.width(70.dp))
@@ -331,7 +331,7 @@ private fun PhoneGuideInfo(focus: GuideFocus?, now: Long, onWatch: () -> Unit, o
         }
         if (p.description.isNotBlank()) {
             Spacer(Modifier.height(6.dp))
-            Text(p.description, style = Txt.Caption.copy(fontSize = 13.sp, letterSpacing = 0.sp, lineHeight = 17.sp), color = Ember.Faint, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(p.description, style = Txt.Caption.copy(fontSize = 13.tsp, letterSpacing = 0.sp, lineHeight = 17.tsp), color = Ember.Faint, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -363,7 +363,7 @@ private fun SmallPill(text: String, primary: Boolean, onClick: () -> Unit) {
             .padding(horizontal = 16.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, style = Txt.Label.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold), color = if (primary) Color.Black else Ember.Text)
+        Text(text, style = Txt.Label.copy(fontSize = 14.tsp, fontWeight = FontWeight.SemiBold), color = if (primary) Color.Black else Ember.Text)
     }
 }
 
@@ -544,7 +544,7 @@ private fun PhoneGuideRow(
                                     }
                                     Text(
                                         p.title,
-                                        style = Txt.Label.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold),
+                                        style = Txt.Label.copy(fontSize = 15.tsp, fontWeight = FontWeight.SemiBold),
                                         color = when {
                                             isSelected -> Color.Black
                                             past && !catchup -> Ember.Faint
@@ -556,7 +556,7 @@ private fun PhoneGuideRow(
                                 }
                                 Text(
                                     "${formatClock(p.start)} – ${formatClock(p.end)}",
-                                    style = Txt.Caption.copy(fontSize = 12.sp, letterSpacing = 0.sp),
+                                    style = Txt.Caption.copy(fontSize = 12.tsp, letterSpacing = 0.sp),
                                     color = if (isSelected) Color(0xFF555559) else Ember.Dim,
                                     maxLines = 1,
                                 )
@@ -662,7 +662,7 @@ fun PhoneSeriesTab(vm: AppViewModel) {
                         modifier = Modifier.fillMaxSize(),
                     ) {
                         item(key = "sort", span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
-                            SortChip(sortName(vm.seriesSort), "series:$categoryId:sort") { vm.cycleSeriesSort() }
+                            SortChip(seriesSortName(vm.seriesSort), "series:$categoryId:sort") { vm.cycleSeriesSort() }
                         }
                         items(sortedSeries, key = { it.seriesId }) { s ->
                             PosterCard(

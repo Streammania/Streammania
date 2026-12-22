@@ -572,7 +572,7 @@ fun TvButton(
                 }
                 Spacer(Modifier.width(10.dp))
             }
-            Text(text, style = Txt.Label.copy(fontSize = 16.sp, fontWeight = FontWeight.SemiBold), color = if (focused) Color.Black else Ember.Text)
+            Text(text, style = Txt.Label.copy(fontSize = 16.tsp, fontWeight = FontWeight.SemiBold), color = if (focused) Color.Black else Ember.Text)
         }
     }
 }
@@ -645,7 +645,7 @@ fun CategoryRail(
                     }
                     Text(
                         c.name,
-                        style = (if (rowHeight < 44.dp) Txt.Label.copy(fontSize = 14.sp) else Txt.Label)
+                        style = (if (rowHeight < 44.dp) Txt.Label.copy(fontSize = 14.tsp) else Txt.Label)
                             .let { if (sidebar && selected) it.copy(fontWeight = FontWeight.Bold) else if (focused) it.copy(fontWeight = FontWeight.SemiBold) else it },
                         color = when {
                             focused -> Color.Black
@@ -917,7 +917,7 @@ fun ChannelQualityTag(tag: String) {
             .glassSurface(RoundedCornerShape(5.dp), Color(0x1AFFFFFF))
             .padding(horizontal = 4.dp, vertical = 1.dp)
     ) {
-        Text(tag, style = Txt.Caption.copy(fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.3.sp), color = Ember.Dim, maxLines = 1)
+        Text(tag, style = Txt.Caption.copy(fontSize = 11.tsp, fontWeight = FontWeight.Bold, letterSpacing = 0.3.sp), color = Ember.Dim, maxLines = 1)
     }
 }
 
@@ -937,7 +937,7 @@ fun SortChip(label: String, focusKey: String, onClick: () -> Unit) {
             Row(Modifier.fillMaxHeight().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(EmberIcons.Sliders, contentDescription = null, tint = if (focused) Color.Black else Ember.Dim, modifier = Modifier.size(15.dp))
                 Spacer(Modifier.width(8.dp))
-                Text("Sort: $label", style = Txt.Label.copy(fontSize = 13.sp, fontWeight = FontWeight.SemiBold), color = if (focused) Color.Black else Ember.Text)
+                Text("Sort: $label", style = Txt.Label.copy(fontSize = 13.tsp, fontWeight = FontWeight.SemiBold), color = if (focused) Color.Black else Ember.Text)
             }
         }
     }

@@ -395,7 +395,7 @@ fun OnNowCard(
                 }
                 if (programme != null) {
                     Spacer(Modifier.width(8.dp))
-                    Text("until ${formatClock(programme.end)}", style = Txt.Caption.copy(fontSize = 11.sp), color = dim, maxLines = 1)
+                    Text("until ${formatClock(programme.end)}", style = Txt.Caption.copy(fontSize = 11.tsp), color = dim, maxLines = 1)
                 }
             }
         }

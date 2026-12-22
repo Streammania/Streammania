@@ -82,6 +82,7 @@ fun CategoryManager(vm: AppViewModel, profile: Profile, onDone: () -> Unit) {
     }
 
     Dialog(onDismissRequest = { close() }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        DialogSoftOpen()
         Box(
             Modifier
                 .fillMaxSize()
@@ -197,7 +198,7 @@ private fun Chip(text: String, selected: Boolean, focusKey: String, autoFocus: B
         Box(Modifier.fillMaxHeight().padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
             Text(
                 text,
-                style = Txt.Label.copy(fontSize = 14.sp),
+                style = Txt.Label.copy(fontSize = 14.tsp),
                 color = when {
                     focused -> Color.Black
                     selected -> Ember.Text

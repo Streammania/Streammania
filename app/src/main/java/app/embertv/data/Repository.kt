@@ -148,10 +148,10 @@ class Repository(val client: XtreamClient) {
 
     private suspend fun rawAllMovies(): List<Movie> = allMovies ?: moviesGate.withLock {
         allMovies ?: run {
-            loadNote = "Asking your provider for every film"
+            loadNote = "Asking your provider for every movie"
             fullList { client.movies(null) }.also {
                 allMovies = it
-                loadNote = "Got ${it.size} films, sorting them"
+                loadNote = "Got ${it.size} movies, sorting them"
             }
         }
     }
@@ -225,12 +225,12 @@ class Repository(val client: XtreamClient) {
         val raw = rawMovies(categoryId)
         if (!mergeVersions) return raw
         mergedMovies[categoryId]?.let { return it }
-        if (categoryId == ALL) loadNote = "Getting the film groups"
+        if (categoryId == ALL) loadNote = "Getting the movie groups"
         val names = movieCategoryNames()
-        if (categoryId == ALL) loadNote = "Grouping ${raw.size} films by quality"
+        if (categoryId == ALL) loadNote = "Grouping ${raw.size} movies by quality"
         val merged = withContext(Dispatchers.Default) { Versions.mergeMovies(raw, names) }
         mergedMovies[categoryId] = merged
-        if (categoryId == ALL) loadNote = "Showing ${merged.size} films"
+        if (categoryId == ALL) loadNote = "Showing ${merged.size} movies"
         return merged
     }
 

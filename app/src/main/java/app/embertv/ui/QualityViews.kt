@@ -55,7 +55,7 @@ fun PosterBadge(text: String, modifier: Modifier = Modifier) {
             .glassSurface(RoundedCornerShape(6.dp), Color(0xA6101014))
             .padding(horizontal = 6.dp, vertical = 2.dp)
     ) {
-        Text(text, style = Txt.Caption.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold), color = Color.White, maxLines = 1)
+        Text(text, style = Txt.Caption.copy(fontSize = 11.tsp, fontWeight = FontWeight.Bold), color = Color.White, maxLines = 1)
     }
 }
 

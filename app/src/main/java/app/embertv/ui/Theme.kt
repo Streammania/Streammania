@@ -48,7 +48,8 @@ object Ember {
     val CardHi = Color(0x29FFFFFF)
     val Text = Color(0xFFF5F5F7)
     val Dim = Color(0xFFA8A8B3)
-    val Faint = Color(0xFF6E6E78)
+    // Apple's own secondary grey: light enough to read from the sofa.
+    val Faint = Color(0xFF8E8E98)
     val Accent = Color(0xFFFF7A3D)
     val AccentDeep = Color(0xFFE0442A)
     val Live = Color(0xFFFF453A)
@@ -69,6 +70,9 @@ val InterDisplay = FontFamily(
     Font(R.font.inter_display_semibold, FontWeight.SemiBold),
     Font(R.font.inter_display_bold, FontWeight.Bold),
 )
+
+/** A size set by hand that still follows Settings → Text size. */
+val Int.tsp: androidx.compose.ui.unit.TextUnit get() = (this * Txt.scale).sp
 
 /** Text sizes to choose from in Settings, with how much bigger each makes the text. */
 val TEXT_SIZES = listOf("Normal" to 1f, "Large" to 1.12f, "Extra large" to 1.25f)

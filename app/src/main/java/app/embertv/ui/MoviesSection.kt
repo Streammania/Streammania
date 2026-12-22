@@ -71,7 +71,7 @@ fun MoviesSection(vm: AppViewModel) {
                     onSelectCategory = { select(it.id, true) },
                 )
                 Spacer(Modifier.width(24.dp))
-                MovieGrid(vm, repo, selectedId, categories.firstOrNull { it.id == selectedId }?.name?.removePrefix("★  ") ?: "Films", Modifier.weight(1f))
+                MovieGrid(vm, repo, selectedId, categories.firstOrNull { it.id == selectedId }?.name?.removePrefix("★  ") ?: "Movies", Modifier.weight(1f))
             }
         }
     }
@@ -93,7 +93,7 @@ private fun MovieGrid(vm: AppViewModel, repo: Repository, categoryId: String, gr
                     val started = System.currentTimeMillis()
                     while (true) {
                         val secs = (System.currentTimeMillis() - started) / 1000
-                        value = (repo.loadNote.ifBlank { "Getting all your films" }) + "… ${secs}s"
+                        value = (repo.loadNote.ifBlank { "Getting all your movies" }) + "… ${secs}s"
                         kotlinx.coroutines.delay(1_000)
                     }
                 }
@@ -130,7 +130,7 @@ private fun MovieGrid(vm: AppViewModel, repo: Repository, categoryId: String, gr
                         Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalAlignment = Alignment.Bottom) {
                             Column(Modifier.weight(1f)) {
                                 Text(groupName, style = Txt.LargeTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text("${sorted.size} " + if (sorted.size == 1) "film" else "films", style = Txt.Label, color = Ember.Dim)
+                                Text("${sorted.size} " + if (sorted.size == 1) "movie" else "movies", style = Txt.Label, color = Ember.Dim)
                             }
                             SortChip(sortName(vm.movieSort), "movie:$categoryId:sort") { vm.cycleMovieSort() }
                         }

@@ -127,9 +127,9 @@ private fun ActorSheet(vm: AppViewModel, person: CastMember, onDismiss: () -> Un
                     SheetTitle(
                         person.name,
                         subtitle = when {
-                            f == null -> "Looking through your films and series…"
+                            f == null -> "Looking through your movies and series…"
                             else -> listOfNotNull(
-                                f.first.size.takeIf { it > 0 }?.let { "$it ${if (it == 1) "film" else "films"}" },
+                                f.first.size.takeIf { it > 0 }?.let { "$it ${if (it == 1) "movie" else "movies"}" },
                                 f.second.size.takeIf { it > 0 }?.let { "$it ${if (it == 1) "series" else "series"}" },
                             ).joinToString(" · ").ifEmpty { "Not in anything else you have" }
                         },
@@ -149,7 +149,7 @@ private fun ActorSheet(vm: AppViewModel, person: CastMember, onDismiss: () -> Un
                 else -> androidx.compose.foundation.lazy.LazyColumn(Modifier.heightIn(max = if (isTv) 440.dp else 480.dp)) {
                     if (f.first.isNotEmpty()) item(key = "films") {
                         Column {
-                            SheetSection("Films", Modifier.padding(start = 20.dp))
+                            SheetSection("Movies", Modifier.padding(start = 20.dp))
                             LazyRow(contentPadding = PaddingValues(horizontal = 20.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 items(f.first, key = { it.streamId }) { m ->
                                     PosterCard(

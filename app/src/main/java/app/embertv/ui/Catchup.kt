@@ -54,7 +54,7 @@ fun CatchupScreen(vm: AppViewModel, channel: Channel) {
     Box(
         Modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(Color(0xFF17110E), Ember.Bg)))
+            .background(Brush.verticalGradient(listOf(Ember.Glow, Ember.Bg)))
             .windowInsetsPadding(WindowInsets.safeDrawing)
     ) {
         Column(Modifier.fillMaxSize().padding(horizontal = if (isTv) 56.dp else 16.dp, vertical = if (isTv) 32.dp else 10.dp)) {
@@ -137,7 +137,7 @@ fun DayChip(text: String, selected: Boolean, focusKey: String, autoFocus: Boolea
         Box(Modifier.fillMaxHeight().padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
             Text(
                 text,
-                style = Txt.Label.copy(fontSize = 14.sp),
+                style = Txt.Label.copy(fontSize = 14.tsp),
                 color = when {
                     focused -> Color.Black
                     selected -> Ember.Text
@@ -164,7 +164,7 @@ private fun CatchupRow(p: Programme, now: Long, focusKey: String, autoFocus: Boo
         autoFocus = autoFocus,
         onClick = onClick,
     ) { focused ->
-        Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 72.dp).padding(horizontal = 18.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.width(64.dp)) {
                 Text(formatClock(p.start), style = Txt.Label, color = if (focused) Color.Black else Ember.Text)
                 Text(formatClock(p.end), style = Txt.Caption, color = if (focused) Color(0xFF55555C) else Ember.Faint)

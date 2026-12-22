@@ -73,7 +73,7 @@ fun LinkedTvsDialog(vm: AppViewModel, onDismiss: () -> Unit) {
             SheetTitle(
                 "Other TVs",
                 eyebrow = "Continue Watching",
-                subtitle = "Link another Fire TV with Streammania open on the same Wi-Fi. Stop a film on one and carry on from the same point on the other.",
+                subtitle = "Link another Fire TV with Streammania open on the same Wi-Fi. Stop a movie on one and carry on from the same point on the other.",
             )
             Spacer(Modifier.height(22.dp))
             Column(Modifier.width(400.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -412,7 +412,7 @@ fun RemoteScreen(vm: AppViewModel) {
                     title = "Search on ${target.tv.name}",
                     value = searchText,
                     onValueChange = { searchText = it },
-                    placeholder = "Channel, film or series",
+                    placeholder = "Channel, movie or series",
                     onDone = {
                         typingSearch = false
                         vm.searchOnTv(searchText)

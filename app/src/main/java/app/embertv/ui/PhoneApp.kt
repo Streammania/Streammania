@@ -204,7 +204,9 @@ fun PhoneHome(vm: AppViewModel) {
                         if (vm.castTarget != null) EmberIcons.Remote else EmberIcons.Tv,
                         if (vm.castTarget != null) "Playing on ${vm.castTarget?.tv?.name}" else "Play on TV",
                         size = 38.dp,
-                        tint = if (vm.castTarget != null) Ember.Accent else Ember.Text,
+                        // On: a white button, like anything switched on.
+                        background = Color.White,
+                        tint = Color.Black,
                     ) { vm.showCastSheet = true }
                 }
                 if (tab == TAB_LIVE) IconCircleButton(EmberIcons.Guide, "TV guide", size = 38.dp) { openOverlayTab(TAB_GUIDE) }
@@ -342,7 +344,7 @@ private fun CategoryChips(spec: ChipsSpec) {
             ) {
                 Text(
                     c.name,
-                    style = Txt.Label.copy(fontSize = 14.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium),
+                    style = Txt.Label.copy(fontSize = 14.tsp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium),
                     color = if (selected) Color.Black else Ember.Text.copy(alpha = 0.85f),
                     maxLines = 1,
                 )
@@ -453,7 +455,7 @@ private fun PhoneTextField(
             value = value,
             onValueChange = onValueChange,
             singleLine = true,
-            textStyle = Txt.Body.copy(color = Ember.Text, fontSize = 17.sp),
+            textStyle = Txt.Body.copy(color = Ember.Text, fontSize = 17.tsp),
             cursorBrush = SolidColor(Ember.Text),
             visualTransformation = if (password && !reveal) PasswordVisualTransformation() else VisualTransformation.None,
             keyboardOptions = KeyboardOptions(
@@ -476,7 +478,7 @@ private fun PhoneTextField(
                 ) {
                     Box(Modifier.weight(1f)) {
                         if (value.isEmpty() && placeholder.isNotEmpty()) {
-                            Text(placeholder, style = Txt.Body.copy(color = Ember.Faint, fontSize = 17.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(placeholder, style = Txt.Body.copy(color = Ember.Faint, fontSize = 17.tsp), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         inner()
                     }

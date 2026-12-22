@@ -80,6 +80,7 @@ fun TeamPicker(vm: AppViewModel, onDone: () -> Unit) {
     val load by rememberLoad(league.code) { ScoresClient.teams(league) }
 
     Dialog(onDismissRequest = onDone, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        DialogSoftOpen()
         Box(Modifier.fillMaxSize().background(Brush.radialGradient(listOf(Ember.GlowSoft, Ember.Bg), radius = 1600f)).windowInsetsPadding(WindowInsets.safeDrawing)) {
             Column(Modifier.fillMaxSize().padding(horizontal = if (isTv) 48.dp else 16.dp, vertical = if (isTv) 28.dp else 12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -252,9 +253,9 @@ fun GameCard(
                     GameSide(match.home, match.home.id in followed, shade(hs, aws), focused, Modifier.weight(1f))
                     if (scored) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("$hs", style = Txt.Title.copy(fontSize = 28.sp, fontWeight = FontWeight.Bold), color = shade(hs, aws))
-                            Text("–", style = Txt.Title.copy(fontSize = 22.sp), color = dim, modifier = Modifier.padding(horizontal = 7.dp))
-                            Text("$aws", style = Txt.Title.copy(fontSize = 28.sp, fontWeight = FontWeight.Bold), color = shade(aws, hs))
+                            Text("$hs", style = Txt.Title.copy(fontSize = 28.tsp, fontWeight = FontWeight.Bold), color = shade(hs, aws))
+                            Text("–", style = Txt.Title.copy(fontSize = 22.tsp), color = dim, modifier = Modifier.padding(horizontal = 7.dp))
+                            Text("$aws", style = Txt.Title.copy(fontSize = 28.tsp, fontWeight = FontWeight.Bold), color = shade(aws, hs))
                         }
                     } else {
                         Text("v", style = Txt.Headline, color = dim, modifier = Modifier.padding(horizontal = 10.dp))
@@ -327,7 +328,7 @@ private fun CardTeam(t: TeamScore, state: MatchState, color: Color) {
         Box(Modifier.size(22.dp), contentAlignment = Alignment.Center) { NetImage(t.logo, Modifier.fillMaxSize(), ContentScale.Fit) }
         Spacer(Modifier.width(10.dp))
         Text(t.shortName, style = Txt.Label, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-        if (state != MatchState.UPCOMING) Text(t.score, style = Txt.Headline.copy(fontSize = 18.sp), color = color)
+        if (state != MatchState.UPCOMING) Text(t.score, style = Txt.Headline.copy(fontSize = 18.tsp), color = color)
     }
 }
 
@@ -406,7 +407,7 @@ fun BoxScope.TeamAlertBanner(vm: AppViewModel) {
                     modifier = Modifier.size(18.dp).clip(RoundedCornerShape(5.dp)),
                 )
                 Spacer(Modifier.width(7.dp))
-                Text("STREAMMANIA", style = Txt.Caption.copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.8.sp), color = Ember.Dim)
+                Text("STREAMMANIA", style = Txt.Caption.copy(fontSize = 11.tsp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.8.sp), color = Ember.Dim)
                 Spacer(Modifier.weight(1f))
                 if (m.state == MatchState.LIVE) {
                     Box(Modifier.size(7.dp).clip(CircleShape).background(Ember.Live))
@@ -421,7 +422,7 @@ fun BoxScope.TeamAlertBanner(vm: AppViewModel) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 AlertSide(m.home.logo, m.home.shortName, Modifier.weight(1f))
                 ScoreDigit(m.home.score, lit = scoredHome == true)
-                Text("–", style = Txt.Title.copy(fontSize = 26.sp, fontWeight = FontWeight.Bold), color = Ember.Dim, modifier = Modifier.padding(horizontal = 10.dp))
+                Text("–", style = Txt.Title.copy(fontSize = 26.tsp, fontWeight = FontWeight.Bold), color = Ember.Dim, modifier = Modifier.padding(horizontal = 10.dp))
                 ScoreDigit(m.away.score, lit = scoredHome == false)
                 AlertSide(m.away.logo, m.away.shortName, Modifier.weight(1f))
             }
@@ -434,7 +435,7 @@ fun BoxScope.TeamAlertBanner(vm: AppViewModel) {
                         .background(if (ourGoal) Color.White else Color(0x24FFFFFF))
                         .padding(horizontal = 8.dp, vertical = 3.dp)
                 ) {
-                    Text(headline, style = Txt.Caption.copy(fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp), color = if (ourGoal) Color.Black else Ember.Text)
+                    Text(headline, style = Txt.Caption.copy(fontSize = 11.tsp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp), color = if (ourGoal) Color.Black else Ember.Text)
                 }
                 Spacer(Modifier.width(9.dp))
                 Text(line, style = Txt.Label.copy(fontWeight = FontWeight.SemiBold), color = Ember.Text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
@@ -472,7 +473,7 @@ private fun ScoreDigit(score: String, lit: Boolean) {
     }
     Text(
         score.ifBlank { "0" },
-        style = Txt.Title.copy(fontSize = 34.sp, fontWeight = FontWeight.Bold),
+        style = Txt.Title.copy(fontSize = 34.tsp, fontWeight = FontWeight.Bold),
         color = if (lit) Color.White else Ember.Text.copy(alpha = 0.85f),
         modifier = Modifier.graphicsLayer {
             scaleX = grow.value
@@ -532,7 +533,7 @@ fun MatchFinderDialog(vm: AppViewModel, match: Match) {
                     Spacer(Modifier.width(32.dp))
                     Text(
                         "Where's it on?",
-                        style = Txt.Label.copy(fontSize = 17.sp, fontWeight = FontWeight.Bold),
+                        style = Txt.Label.copy(fontSize = 17.tsp, fontWeight = FontWeight.Bold),
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                         modifier = Modifier.weight(1f),
                     )
@@ -682,7 +683,7 @@ private fun SegmentedTabs(options: List<String>, selected: Int, onSelect: (Int) 
                 Box(Modifier.fillMaxHeight().padding(horizontal = if (isTv) 22.dp else 18.dp), contentAlignment = Alignment.Center) {
                     Text(
                         label,
-                        style = Txt.Label.copy(fontSize = 14.sp, fontWeight = if (chosen) FontWeight.SemiBold else FontWeight.Medium),
+                        style = Txt.Label.copy(fontSize = 14.tsp, fontWeight = if (chosen) FontWeight.SemiBold else FontWeight.Medium),
                         color = if (focused) Color.Black else if (chosen) Ember.Text else Ember.Dim,
                         maxLines = 1,
                     )
@@ -778,7 +779,7 @@ private fun EventRow(e: app.embertv.data.MatchEvent, dark: Boolean) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
             if (e.home) Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(label, style = Txt.Label.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold), color = text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                Text(label, style = Txt.Label.copy(fontSize = 14.tsp, fontWeight = FontWeight.SemiBold), color = text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 Spacer(Modifier.width(8.dp))
                 EventIcon(e.kind, dark)
             }
@@ -795,7 +796,7 @@ private fun EventRow(e: app.embertv.data.MatchEvent, dark: Boolean) {
             if (!e.home) Row(verticalAlignment = Alignment.CenterVertically) {
                 EventIcon(e.kind, dark)
                 Spacer(Modifier.width(8.dp))
-                Text(label, style = Txt.Label.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold), color = text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(label, style = Txt.Label.copy(fontSize = 14.tsp, fontWeight = FontWeight.SemiBold), color = text, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -851,7 +852,7 @@ private fun FoundRow(h: app.embertv.data.MatchHit, best: Boolean, now: Long, onC
         ChannelLogo(h.channel.icon, h.channel.name, Modifier.size(width = 54.dp, height = 36.dp).clip(RoundedCornerShape(8.dp)))
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            if (best) Text("BEST MATCH", style = Txt.Caption.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp), color = Ember.Dim)
+            if (best) Text("BEST MATCH", style = Txt.Caption.copy(fontSize = 11.tsp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp), color = Ember.Dim)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(name, style = Txt.Label.copy(fontWeight = FontWeight.SemiBold), color = Ember.Text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 if (tag != null) {
@@ -999,7 +1000,7 @@ fun BoxScope.ScoreBug(vm: AppViewModel) {
         Spacer(Modifier.width(10.dp))
         Text(
             if (m.state == MatchState.UPCOMING) "v" else "${m.home.score}–${m.away.score}",
-            style = Txt.Headline.copy(fontSize = 18.sp, fontWeight = FontWeight.Bold),
+            style = Txt.Headline.copy(fontSize = 18.tsp, fontWeight = FontWeight.Bold),
         )
         Spacer(Modifier.width(10.dp))
         Text(m.away.shortName.take(3).uppercase(), style = Txt.Label.copy(fontWeight = FontWeight.SemiBold))

@@ -118,7 +118,7 @@ private fun SeriesGrid(vm: AppViewModel, repo: Repository, categoryId: String, g
                                 Text(groupName, style = Txt.LargeTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Text("${sorted.size} " + if (sorted.size == 1) "series" else "series", style = Txt.Label, color = Ember.Dim)
                             }
-                            SortChip(sortName(vm.seriesSort), "series:$categoryId:sort") { vm.cycleSeriesSort() }
+                            SortChip(seriesSortName(vm.seriesSort), "series:$categoryId:sort") { vm.cycleSeriesSort() }
                         }
                     }
                     items(sorted, key = { it.seriesId }) { s ->

@@ -97,7 +97,7 @@ private fun PhoneHeroImage(poster: String, wide: String, title: String, meta: Li
             val text = meta.filterNotNull().filter { it.isNotBlank() }.joinToString(" · ")
             if (text.isNotEmpty()) {
                 Spacer(Modifier.height(6.dp))
-                Text(text, style = Txt.Label.copy(fontSize = 14.sp), color = Ember.Text.copy(alpha = 0.8f), textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 2)
+                Text(text, style = Txt.Label.copy(fontSize = 14.tsp), color = Ember.Text.copy(alpha = 0.8f), textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 2)
             }
             extra()
         }
@@ -153,7 +153,7 @@ fun PhoneMovieDetail(vm: AppViewModel, movie: Movie) {
                 backdrop,
                 movie.name,
                 listOf(
-                    "Film",
+                    "Movie",
                     info?.genre?.substringBefore(",")?.substringBefore("/")?.trim(),
                     info?.year,
                     info?.duration?.takeIf { it.isNotBlank() }?.let { prettyDuration(it) },

@@ -350,7 +350,7 @@ private fun KickoffDialog(vm: AppViewModel, m: app.embertv.data.Match) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 KickoffCrest(m.home.logo, m.home.shortName)
                 Column(Modifier.padding(horizontal = 14.dp).widthIn(max = 130.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(formatClock(m.kickoff / 1000), style = Txt.Title.copy(fontSize = 30.sp, fontWeight = FontWeight.Bold))
+                    Text(formatClock(m.kickoff / 1000), style = Txt.Title.copy(fontSize = 30.tsp, fontWeight = FontWeight.Bold))
                     Spacer(Modifier.height(4.dp))
                     Text(m.league.name, style = Txt.Caption, color = Ember.Faint, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
@@ -408,7 +408,7 @@ private fun CrashDialog(note: String, onDismiss: () -> Unit) {
             Spacer(Modifier.height(16.dp))
             Text(
                 note,
-                style = Txt.Caption.copy(fontSize = 11.sp, letterSpacing = 0.sp),
+                style = Txt.Caption.copy(fontSize = 11.tsp, letterSpacing = 0.sp),
                 color = Ember.Dim,
                 maxLines = 9,
                 modifier = Modifier
@@ -543,7 +543,7 @@ private fun UpdateNotes(info: app.embertv.data.UpdateInfo, solid: Boolean, lines
             Row {
                 Box(Modifier.padding(top = 7.dp).size(5.dp).clip(CircleShape).background(Ember.Dim))
                 Spacer(Modifier.width(10.dp))
-                Text(n, style = Txt.Caption.copy(fontSize = 13.sp, lineHeight = 18.sp), color = Ember.Dim, maxLines = lines, overflow = TextOverflow.Ellipsis)
+                Text(n, style = Txt.Caption.copy(fontSize = 13.tsp, lineHeight = 18.tsp), color = Ember.Dim, maxLines = lines, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -579,7 +579,7 @@ private fun UpdatePill(label: String, key: String, autoFocus: Boolean, onClick: 
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text(
                 label,
-                style = Txt.Label.copy(fontSize = 17.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
+                style = Txt.Label.copy(fontSize = 17.tsp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
                 color = if (focused) Color.Black else Ember.Text,
             )
         }

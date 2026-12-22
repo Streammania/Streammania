@@ -480,7 +480,7 @@ internal fun TimeHeader(
             ) {
                 Box(Modifier.width(1.dp).height(12.dp).background(Color(0x33FFFFFF)))
                 Spacer(Modifier.width(6.dp))
-                Text(formatClock(t), style = Txt.Caption.copy(fontSize = 13.sp), color = Ember.Dim)
+                Text(formatClock(t), style = Txt.Caption.copy(fontSize = 13.tsp), color = Ember.Dim)
             }
         }
         if (showNow) {
@@ -491,7 +491,7 @@ internal fun TimeHeader(
                     .background(Ember.Live)
                     .padding(horizontal = 5.dp, vertical = 2.dp)
             ) {
-                Text(formatClock(now), style = Txt.Caption.copy(fontSize = 11.sp, fontWeight = FontWeight.Bold), color = Color.White)
+                Text(formatClock(now), style = Txt.Caption.copy(fontSize = 11.tsp, fontWeight = FontWeight.Bold), color = Color.White)
             }
         }
     }
@@ -519,7 +519,7 @@ private fun HeaderChip(
         Row(Modifier.fillMaxHeight().padding(horizontal = 11.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text,
-                style = Txt.Caption.copy(fontSize = 12.sp, fontWeight = FontWeight.SemiBold),
+                style = Txt.Caption.copy(fontSize = 12.tsp, fontWeight = FontWeight.SemiBold),
                 color = if (focused) Color.Black else Ember.Text,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -577,7 +577,7 @@ internal fun GuideRow(
             // The name without "FHD :" and the like, with the quality as a small frosted tag.
             Text(
                 channelParts(channel.name).first,
-                style = Txt.Label.copy(fontSize = if (compact) 13.sp else 14.sp),
+                style = Txt.Label.copy(fontSize = if (compact) 13.tsp else 14.tsp),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false),
@@ -589,7 +589,7 @@ internal fun GuideRow(
                         .glassSurface(RoundedCornerShape(5.dp), Color(0x1AFFFFFF))
                         .padding(horizontal = 4.dp, vertical = 1.dp)
                 ) {
-                    Text(tag, style = Txt.Caption.copy(fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.3.sp), color = Ember.Dim, maxLines = 1)
+                    Text(tag, style = Txt.Caption.copy(fontSize = 11.tsp, fontWeight = FontWeight.Bold, letterSpacing = 0.3.sp), color = Ember.Dim, maxLines = 1)
                 }
             }
         }
@@ -692,7 +692,7 @@ private fun ProgrammeBlock(
                     }
                     Text(
                         title,
-                        style = Txt.Label.copy(fontSize = if (compact) 13.sp else 15.sp, fontWeight = if (live) FontWeight.SemiBold else FontWeight.Medium),
+                        style = Txt.Label.copy(fontSize = if (compact) 13.tsp else 15.tsp, fontWeight = if (live) FontWeight.SemiBold else FontWeight.Medium),
                         color = when {
                             focused -> Color.Black
                             past && !catchup -> Ember.Faint
@@ -940,7 +940,7 @@ fun PlayerGuide(
                 .fillMaxWidth()
                 .fillMaxHeight(0.68f)
                 .padding(start = 28.dp, end = 28.dp, bottom = 22.dp)
-                .glassSurface(RoundedCornerShape(26.dp), Color(0xD9101014))
+                .liquidGlass(RoundedCornerShape(28.dp), Color(0xE61B1B21))
                 .padding(start = 20.dp, end = 20.dp, top = 14.dp)
         ) {
             Box(Modifier.fillMaxWidth().height(104.dp).clip(RoundedCornerShape(0.dp))) { GuideInfo(focus, now) }
@@ -1009,7 +1009,7 @@ fun PlayerGuide(
                     .fillMaxHeight(0.68f)
                     .padding(start = 28.dp, bottom = 22.dp)
                     .width(300.dp)
-                    .glassSurface(RoundedCornerShape(26.dp), Color(0xF2141418))
+                    .liquidGlass(RoundedCornerShape(28.dp), Color(0xF51B1B21))
                     .padding(start = 14.dp, end = 14.dp, top = 18.dp)
             ) {
                 Text("CHANNEL GROUP", style = Txt.Caption.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 1.3.sp), color = Ember.Dim, modifier = Modifier.padding(start = 12.dp))

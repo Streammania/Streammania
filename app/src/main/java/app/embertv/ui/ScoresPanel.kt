@@ -99,7 +99,7 @@ fun BoxScope.ScoresPanel(programmeTitle: String?, onClose: () -> Unit) {
             .fillMaxHeight()
             .padding(if (isTv) 28.dp else 12.dp)
             .width(if (isTv) 420.dp else 360.dp)
-            .glassSurface(RoundedCornerShape(26.dp), if (isTv) Color(0xE0141418) else Color(0xF214141A))
+            .liquidGlass(RoundedCornerShape(28.dp), if (isTv) Color(0xE61B1B21) else Color(0xF21B1B21))
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { }
             .padding(top = if (isTv) 20.dp else 16.dp)
     ) {
@@ -141,7 +141,7 @@ fun BoxScope.ScoresPanel(programmeTitle: String?, onClose: () -> Unit) {
                     ) {
                         Text(
                             l.name,
-                            style = Txt.Label.copy(fontSize = 13.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium),
+                            style = Txt.Label.copy(fontSize = 13.tsp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium),
                             color = if (selected) Color.Black else Ember.Text.copy(alpha = 0.85f),
                             maxLines = 1,
                         )
@@ -159,7 +159,7 @@ fun BoxScope.ScoresPanel(programmeTitle: String?, onClose: () -> Unit) {
                     Box(Modifier.fillMaxHeight().padding(horizontal = 14.dp), contentAlignment = Alignment.Center) {
                         Text(
                             l.name,
-                            style = Txt.Label.copy(fontSize = 13.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium),
+                            style = Txt.Label.copy(fontSize = 13.tsp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium),
                             color = when {
                                 focused -> Color.Black
                                 selected -> Ember.Text
@@ -295,7 +295,7 @@ private fun MatchRow(m: Match, highlight: Boolean, onClick: () -> Unit) {
                                 .background(Ember.Live)
                                 .padding(horizontal = 5.dp, vertical = 1.dp)
                         ) {
-                            Text("LIVE", style = Txt.Caption.copy(fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.6.sp), color = Color.White)
+                            Text("LIVE", style = Txt.Caption.copy(fontSize = 11.tsp, fontWeight = FontWeight.Bold, letterSpacing = 0.6.sp), color = Color.White)
                         }
                         Spacer(Modifier.height(4.dp))
                         Text(m.status, style = Txt.Caption.copy(fontWeight = FontWeight.SemiBold), color = if (focused) Color.Black else Ember.Text, maxLines = 1, textAlign = TextAlign.Center)
@@ -327,7 +327,7 @@ private fun PhoneMatchRow(m: Match, onClick: () -> Unit) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(6.dp).clip(CircleShape).background(Ember.Live))
                         Spacer(Modifier.width(4.dp))
-                        Text("LIVE", style = Txt.Caption.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.6.sp), color = Ember.Live)
+                        Text("LIVE", style = Txt.Caption.copy(fontSize = 11.tsp, fontWeight = FontWeight.Bold, letterSpacing = 0.6.sp), color = Ember.Live)
                     }
                     Spacer(Modifier.height(2.dp))
                     Text(m.status, style = Txt.Caption.copy(fontWeight = FontWeight.SemiBold), color = Ember.Text, maxLines = 1)
@@ -348,14 +348,14 @@ private fun TeamLine(name: String, logo: String, score: String, state: MatchStat
         Spacer(Modifier.width(8.dp))
         Text(
             name,
-            style = Txt.Label.copy(fontSize = 14.sp, fontWeight = if (winner && state == MatchState.FINISHED) FontWeight.SemiBold else FontWeight.Medium),
+            style = Txt.Label.copy(fontSize = 14.tsp, fontWeight = if (winner && state == MatchState.FINISHED) FontWeight.SemiBold else FontWeight.Medium),
             color = if (dark) Color.Black else Ember.Text,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
         if (state != MatchState.UPCOMING) {
-            Text(score, style = Txt.Headline.copy(fontSize = 16.sp, fontWeight = FontWeight.Bold), color = if (dark) Color.Black else Ember.Text)
+            Text(score, style = Txt.Headline.copy(fontSize = 16.tsp, fontWeight = FontWeight.Bold), color = if (dark) Color.Black else Ember.Text)
         }
     }
 }

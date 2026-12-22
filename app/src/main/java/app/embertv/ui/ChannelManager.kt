@@ -76,6 +76,7 @@ fun ChannelManager(vm: AppViewModel, onDone: () -> Unit) {
     }
 
     Dialog(onDismissRequest = { close() }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        DialogSoftOpen()
         Box(
             Modifier
                 .fillMaxSize()
@@ -296,7 +297,7 @@ private fun ChannelToggle(ch: Channel, on: Boolean, onClick: () -> Unit) {
             Spacer(Modifier.width(10.dp))
             Text(
                 ch.name,
-                style = Txt.Label.copy(fontSize = 14.sp),
+                style = Txt.Label.copy(fontSize = 14.tsp),
                 color = when {
                     focused -> Color.Black
                     on -> Ember.Text
@@ -336,7 +337,7 @@ private fun ManagerChip(text: String, selected: Boolean, focusKey: String, autoF
         Box(Modifier.fillMaxHeight().padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
             Text(
                 text,
-                style = Txt.Label.copy(fontSize = if (small) 13.sp else 14.sp),
+                style = Txt.Label.copy(fontSize = if (small) 13.tsp else 14.tsp),
                 color = when {
                     focused -> Color.Black
                     selected -> Ember.Text

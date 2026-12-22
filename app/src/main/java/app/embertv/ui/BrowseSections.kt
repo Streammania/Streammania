@@ -361,14 +361,14 @@ fun SearchSection(vm: AppViewModel) {
     }
 
     Column(Modifier.fillMaxSize()) {
-        val voice = rememberVoiceInput("Say a channel, film or series") { vm.searchQuery = it }
+        val voice = rememberVoiceInput("Say a channel, movie or series") { vm.searchQuery = it }
         Row(
             Modifier.padding(start = edgePadding(), end = edgePadding(), top = LocalContentPadding.current.calculateTopPadding() + 10.dp).fillMaxWidth().widthIn(max = 680.dp),
         ) {
             EntryRow(
                 label = "",
                 value = vm.searchQuery,
-                placeholder = "Search channels, films, series and what's on TV",
+                placeholder = "Search channels, movies, series and what's on TV",
                 focusKey = "search:box",
                 modifier = Modifier.weight(1f),
                 onClick = { editing = true },
@@ -404,12 +404,12 @@ fun SearchSection(vm: AppViewModel) {
         when {
             query.length < 2 && vm.recentSearches.isNotEmpty() -> RecentSearches(vm)
             query.length < 2 -> EmptyView(
-                if (ready.size < 3) "Getting your channels, films and series ready to search… You can start typing."
+                if (ready.size < 3) "Getting your channels, movies and series ready to search… You can start typing."
                 else "Press OK on the search box and type at least two letters to search everything your provider offers, including what's on TV this week."
             )
             !anything && stillLooking -> LoadingView(
                 text = when {
-                    ContentType.MOVIE !in ready || ContentType.SERIES !in ready -> "Loading your films and series to search (only the first time)…"
+                    ContentType.MOVIE !in ready || ContentType.SERIES !in ready -> "Loading your movies and series to search (only the first time)…"
                     else -> "Searching…"
                 }
             )
@@ -426,7 +426,7 @@ fun SearchSection(vm: AppViewModel) {
                 if (!sr.isNullOrEmpty()) item(key = "s-sr") { SeriesShelf(vm, "Series", sr, "search") }
                 if (stillLooking) item(key = "s-more") {
                     Text(
-                        "Still searching " + listOfNotNull(if (mv == null) "films" else null, if (sr == null) "series" else null, if (ch == null) "channels" else null).joinToString(" and ") + "…",
+                        "Still searching " + listOfNotNull(if (mv == null) "movies" else null, if (sr == null) "series" else null, if (ch == null) "channels" else null).joinToString(" and ") + "…",
                         style = Txt.Caption,
                         color = Ember.Faint,
                         modifier = Modifier.padding(start = edgePadding()),
@@ -517,7 +517,7 @@ fun SettingsSection(vm: AppViewModel) {
                 SettingRow(
                     "Top of Home",
                     BannerModes.name(vm.bannerMode),
-                    "Clock and weather, your teams, what you were watching, or holiday films",
+                    "Clock and weather, your teams, what you were watching, or holiday movies",
                     focusKey = "set:banner",
                 ) { choosingBanner = true }
                 if (!kids) {
@@ -545,7 +545,7 @@ fun SettingsSection(vm: AppViewModel) {
                     SettingRow(
                         "Artwork behind Home",
                         if (vm.homeArtwork) "On" else "Off",
-                        "Home's background fades to the film or series you're on",
+                        "Home's background fades to the movie or series you're on",
                         focusKey = "set:homeart",
                     ) { vm.toggleHomeArtwork() }
                 }
@@ -565,7 +565,7 @@ fun SettingsSection(vm: AppViewModel) {
                     SettingRow(
                         "Screensaver",
                         if (vm.screensaverMinutes == 0) "Off" else "After ${vm.screensaverMinutes} min",
-                        "Film and series artwork with the clock and weather, when the remote is left alone",
+                        "Movie and series artwork with the clock and weather, when the remote is left alone",
                         focusKey = "set:screensaver",
                     ) { vm.cycleScreensaver() }
                 }
@@ -658,7 +658,7 @@ fun SettingsSection(vm: AppViewModel) {
                         "HD" -> "HD"
                         else -> "Ask each time"
                     },
-                    "For films, shows and channels that come in more than one",
+                    "For movies, shows and channels that come in more than one",
                     focusKey = "set:quality",
                 ) { vm.cycleQualityChoice() }
                 SettingRow(
@@ -710,7 +710,7 @@ fun SettingsSection(vm: AppViewModel) {
             // ---- This TV / phone & app ----
             SettingsGroup(if (isTv) "This TV & app" else "This phone & app") {
                 if (!kids) SettingRow(
-                    "Film details (TMDB)",
+                    "Movie details (TMDB)",
                     if (vm.tmdbKey.isBlank()) "Off" else "Connected",
                     "Cast photos, trailers and suggestions",
                     focusKey = "set:tmdb",
@@ -722,7 +722,7 @@ fun SettingsSection(vm: AppViewModel) {
                     if (waiting != null) "Select to see what's new and install" else "Updates install straight from the app",
                     focusKey = "set:update",
                 ) { vm.checkForUpdates(manual = true) }
-                SettingRow("Refresh everything now", "", "Films and series also update by themselves", focusKey = "set:refresh") {
+                SettingRow("Refresh everything now", "", "Movies and series also update by themselves", focusKey = "set:refresh") {
                     vm.reload()
                     vm.refreshAccountInfo()
                     vm.notify("Refreshing from your provider…")
@@ -787,16 +787,16 @@ fun SettingsSection(vm: AppViewModel) {
                                 vm.hdrHintLabel,
                                 when (vm.hdrHint) {
                                     "hlg" -> "Unlabelled 4K is treated as HLG (most UK sport)"
-                                    "hdr10" -> "Unlabelled 4K is treated as HDR10 (most films)"
+                                    "hdr10" -> "Unlabelled 4K is treated as HDR10 (most movies)"
                                     "off" -> "4K plays as it comes. Try this if 4K looks too bright"
-                                    else -> "Brightens 4K that's dark: HLG for channels, HDR10 for films"
+                                    else -> "Brightens 4K that's dark: HLG for channels, HDR10 for movies"
                                 },
                                 focusKey = "set:hdr",
                             ) { vm.cycleHdrHint() }
                         SettingRow(
                                 "Match frame rate",
                                 if (vm.matchFrameRate) "On" else "Off",
-                                "Films and series switch to 24Hz. The screen may blink",
+                                "Movies and series switch to 24Hz. The screen may blink",
                                 focusKey = "set:afr",
                             ) { vm.toggleMatchFrameRate() }
                     }
@@ -1023,7 +1023,7 @@ private fun SettingRow(title: String, value: String, hint: String?, focusKey: St
                 }
                 if (value.isNotEmpty()) {
                     Spacer(Modifier.width(10.dp))
-                    Text(value, style = Txt.Label.copy(fontSize = 15.sp), color = Ember.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 150.dp))
+                    Text(value, style = Txt.Label.copy(fontSize = 15.tsp), color = Ember.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 150.dp))
                 }
                 Spacer(Modifier.width(4.dp))
                 androidx.compose.material3.Icon(EmberIcons.ChevronRight, contentDescription = null, tint = Ember.Faint, modifier = Modifier.size(16.dp))

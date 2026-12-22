@@ -164,7 +164,7 @@ class Prefs(context: Context) {
         val e = sp.edit()
         for (key in sp.all.keys) {
             val belongs = if (id == MAIN_PROFILE) {
-                key in setOf("favourites", "history", "recent_channels", "audio_lang", "subs", "reminders", "category_rules", "teams", "watched", "hidden_channels", "sport_leagues", "sport_others", "series_seen", "fav_series_updated", "last_watched", "home_order", "home_hidden", "backdrop", "text_scale", "show_hints", "autoplay_next", "kickoff_reminders", "finished_at", "match_reminders", "home_artwork", "recent_searches", "featured_cache", "banner_mode", "watch_today", "auto_banners", "clock_theme") ||
+                key in setOf("favourites", "history", "recent_channels", "audio_lang", "subs", "reminders", "category_rules", "teams", "watched", "hidden_channels", "sport_leagues", "sport_others", "series_seen", "fav_series_updated", "fav_series_sorted", "last_watched", "home_order", "home_hidden", "backdrop", "text_scale", "show_hints", "autoplay_next", "kickoff_reminders", "finished_at", "match_reminders", "home_artwork", "recent_searches", "featured_cache", "banner_mode", "watch_today", "auto_banners", "clock_theme") ||
                     key.startsWith("pos_") || key.startsWith("last_ep_")
             } else {
                 key.startsWith("p_${id}_")
@@ -512,6 +512,13 @@ class Prefs(context: Context) {
             sp.edit().putString(pk("series_seen"), o.toString()).apply()
         }
 
+    /** My Series has been put in order of new episodes once (after that, only new ones move). */
+    var favSeriesSorted: Boolean
+        get() = sp.getBoolean(pk("fav_series_sorted"), false)
+        set(value) {
+            sp.edit().putBoolean(pk("fav_series_sorted"), value).apply()
+        }
+
     /** When each series in My Series last had a new episode (provider's time, seconds), so a new one moves it to the front. */
     var favSeriesUpdated: Map<Int, Long>
         get() {
@@ -566,9 +573,12 @@ class Prefs(context: Context) {
         }
 
     var seriesSort: String
-        get() = sp.getString("series_sort", "provider") ?: "provider"
+        // New episodes first, unless another order was picked.
+        get() = sp.getString("series_order", null)
+            ?: sp.getString("series_sort", null)?.takeIf { it != "provider" }
+            ?: "newest"
         set(value) {
-            sp.edit().putString("series_sort", value).apply()
+            sp.edit().putString("series_order", value).apply()
         }
 
     /** This profile's background colours (an id from the Background list). */

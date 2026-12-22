@@ -183,6 +183,13 @@ fun Modifier.liquidGlass(shape: Shape, tint: Color = Color(0xEB1B1B21)): Modifie
 @Composable
 fun dialogPanelColor(): Color = if (LocalIsTv.current) Color.Transparent else Color(0xF21C1C21)
 
+/** For full-page pop-ups (My teams, Categories, Channels): the same soft fade as the cards, not Android's zoom. */
+@Composable
+fun DialogSoftOpen() {
+    val view = LocalView.current
+    SideEffect { (view.parent as? DialogWindowProvider)?.window?.setWindowAnimations(android.R.style.Animation_Toast) }
+}
+
 /**
  * Sets up the window behind a pop-up. Call inside a Dialog.
  * TVs: the screen dims almost to black, as on Apple TV. Phones (Android 12+): it blurs.
@@ -222,7 +229,7 @@ fun SheetTitle(title: String, eyebrow: String? = null, subtitle: String? = null,
         }
         Text(
             title,
-            style = if (isTv) Txt.Hero.copy(fontSize = 32.sp, lineHeight = 38.sp) else Txt.Title,
+            style = if (isTv) Txt.Hero.copy(fontSize = 32.tsp, lineHeight = 38.tsp) else Txt.Title,
             textAlign = TextAlign.Center,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
@@ -275,7 +282,8 @@ fun SheetOption(
         val dark = focused || white
         val centred = leading == null && subtitle == null && trailing == null
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
+            // As tall as the button itself, so the words sit in its middle.
+            Modifier.fillMaxWidth().heightIn(min = if (isTv) 58.dp else 52.dp).padding(horizontal = 20.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = if (centred) Arrangement.Center else Arrangement.Start,
         ) {
@@ -286,7 +294,7 @@ fun SheetOption(
             Column(if (centred) Modifier else Modifier.weight(1f), horizontalAlignment = if (centred) Alignment.CenterHorizontally else Alignment.Start) {
                 Text(
                     title,
-                    style = Txt.Label.copy(fontSize = if (isTv) 17.sp else 16.sp, fontWeight = FontWeight.SemiBold),
+                    style = Txt.Label.copy(fontSize = if (isTv) 17.tsp else 16.tsp, fontWeight = FontWeight.SemiBold),
                     color = if (dark) Color.Black else Ember.Text,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

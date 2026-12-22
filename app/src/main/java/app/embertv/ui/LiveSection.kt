@@ -171,7 +171,7 @@ fun ChannelRow(
     val next = current?.let { c -> programmes.firstOrNull { it.start >= c.end } }
     val tvRow = LocalIsTv.current
     FocusBox(
-        modifier = Modifier.fillMaxWidth().height(if (compact) 54.dp else if (tvRow) 78.dp else 70.dp),
+        modifier = Modifier.fillMaxWidth().height((if (compact) 54.dp else if (tvRow) 78.dp else 70.dp) * Txt.scale),
         focusKey = focusKey,
         shape = RoundedCornerShape(16.dp),
         focusedScale = 1.02f,
@@ -206,7 +206,7 @@ fun ChannelRow(
                     val (clean, tag) = channelParts(channel.name)
                     Text(
                         clean,
-                        style = Txt.Headline.copy(fontSize = 16.sp, fontWeight = FontWeight.SemiBold),
+                        style = Txt.Headline.copy(fontSize = 16.tsp, fontWeight = FontWeight.SemiBold),
                         color = text,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -225,7 +225,7 @@ fun ChannelRow(
                             withStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.SemiBold, color = text)) { append(current.title) }
                             withStyle(androidx.compose.ui.text.SpanStyle(color = dim)) { append("  ·  until ${formatClock(current.end)}") }
                         },
-                        style = Txt.Caption.copy(fontSize = 14.sp),
+                        style = Txt.Caption.copy(fontSize = 14.tsp),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -300,7 +300,7 @@ private fun PreviewDetails(vm: AppViewModel, repo: Repository, channel: Channel)
             onNow == null && programmes.none { it.end > now } -> {
                 Text("No listings", style = Txt.Title.copy(fontWeight = FontWeight.Bold))
                 Spacer(Modifier.height(4.dp))
-                Text("Your provider has no guide for this channel right now. It still plays.", style = Txt.Caption.copy(fontSize = 14.sp), color = Ember.Dim)
+                Text("Your provider has no guide for this channel right now. It still plays.", style = Txt.Caption.copy(fontSize = 14.tsp), color = Ember.Dim)
             }
             else -> {
                 if (onNow != null) {
@@ -311,7 +311,7 @@ private fun PreviewDetails(vm: AppViewModel, repo: Repository, channel: Channel)
                         Spacer(Modifier.width(6.dp))
                         Text(
                             "${formatClock(onNow.start)} – ${formatClock(onNow.end)}  ·  ${((onNow.end - now) / 60).coerceAtLeast(1)} min left",
-                            style = Txt.Caption.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium),
+                            style = Txt.Caption.copy(fontSize = 14.tsp, fontWeight = FontWeight.Medium),
                             color = Ember.Dim,
                             maxLines = 1,
                         )
@@ -322,20 +322,20 @@ private fun PreviewDetails(vm: AppViewModel, repo: Repository, channel: Channel)
                     }
                     if (onNow.description.isNotBlank()) {
                         Spacer(Modifier.height(10.dp))
-                        Text(onNow.description, style = Txt.Caption.copy(fontSize = 13.sp, lineHeight = 18.sp), color = Ember.Dim, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                        Text(onNow.description, style = Txt.Caption.copy(fontSize = 13.tsp, lineHeight = 18.tsp), color = Ember.Dim, maxLines = 3, overflow = TextOverflow.Ellipsis)
                     }
                     Spacer(Modifier.height(16.dp))
                 }
                 val later = programmes.filter { it.start >= now }.take(3)
                 if (later.isNotEmpty()) {
-                    Text("LATER", style = Txt.Caption.copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.2.sp), color = Ember.Faint)
+                    Text("LATER", style = Txt.Caption.copy(fontSize = 11.tsp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.2.sp), color = Ember.Faint)
                     Spacer(Modifier.height(8.dp))
                     later.forEachIndexed { i, p ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(formatClock(p.start), style = Txt.Caption.copy(fontWeight = FontWeight.SemiBold), color = Ember.Dim, modifier = Modifier.width(48.dp))
                             Box(Modifier.size(6.dp).clip(CircleShape).background(Color(0x80FFFFFF)))
                             Spacer(Modifier.width(10.dp))
-                            Text(p.title, style = Txt.Label.copy(fontSize = 15.sp), color = Ember.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(p.title, style = Txt.Label.copy(fontSize = 15.tsp), color = Ember.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         if (i < later.lastIndex) Spacer(Modifier.height(10.dp))
                     }

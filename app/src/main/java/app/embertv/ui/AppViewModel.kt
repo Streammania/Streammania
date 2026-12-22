@@ -2090,7 +2090,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /**
      * A series in My Series that's had a new episode since we last looked moves to the front of the
      * row (newest first), and stays there until you move it or another one gets a new episode.
-     * The first time, it only notes where each one's up to, so nothing jumps about.
+     * The first time, the whole row is put in that order.
      */
     private suspend fun bringNewEpisodesForward(r: Repository) {
         val mine = favourites.filter { it.type == ContentType.SERIES }
@@ -2120,12 +2120,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             val updated = (listOf(s) + s.versions).maxOf { it.updated }
             now[f.id] = updated
             val before = known[f.id]
-            if (before != null && updated > before) newer += f to updated
+            // The first time, all of them, so the row starts off in order.
+            if (!prefs.favSeriesSorted || (before != null && updated > before)) newer += f to updated
         }
         prefs.favSeriesUpdated = now
+        if (now.isNotEmpty()) prefs.favSeriesSorted = true
         if (newer.isEmpty()) return
-        val front = newer.sortedByDescending { it.second }.map { it.first.key }.toSet()
-        val moved = favourites.filter { it.key in front }.sortedBy { f -> newer.indexOfFirst { it.first.key == f.key }.let { i -> -newer[i].second } }
+        val moved = newer.sortedByDescending { it.second }.map { it.first }
+        val front = moved.map { it.key }.toSet()
         val rest = favourites.filterNot { it.key in front }
         // Series go before the rest of the list; films and channels keep their own order among themselves.
         favourites.clear()
@@ -2426,7 +2428,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     // Not in the middle of something: a player or a detail page.
                     if (stack.lastOrNull() is Screen.Home) {
                         val parts = listOfNotNull(
-                            if (films > 0) "$films new ${if (films == 1) "film" else "films"}" else null,
+                            if (films > 0) "$films new ${if (films == 1) "movie" else "movies"}" else null,
                             if (shows > 0) "$shows new series" else null,
                         )
                         notify(parts.joinToString(" and ") + " added")
@@ -3226,7 +3228,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             tmdbKey = ""
             prefs.tmdbKey = ""
             tmdb = null
-            notify("Film details from TMDB turned off")
+            notify("Movie details from TMDB turned off")
             return
         }
         viewModelScope.launch {
@@ -3978,7 +3980,7 @@ val HOME_ROWS = listOf(
     "mylist-movies" to "My Movies",
     "mylist-series" to "My Series",
     "live" to "Live channels",
-    "movies" to "Film categories",
+    "movies" to "Movie categories",
     "series" to "Series categories",
 )
 
@@ -4004,8 +4006,14 @@ fun sortMovies(list: List<Movie>, mode: String): List<Movie> = when (mode) {
     else -> list
 }
 
+/** When the show last had an episode added, in any of its qualities. */
+fun Series.latest(): Long = maxOf(updated, versions.maxOfOrNull { it.updated } ?: 0L)
+
+/** The Series grids' name for a sort order: there, newest means the latest episodes. */
+fun seriesSortName(id: String): String = if (id == "newest") "New episodes" else sortName(id)
+
 fun sortSeries(list: List<Series>, mode: String): List<Series> = when (mode) {
-    "newest" -> list.sortedByDescending { it.updated }
+    "newest" -> list.sortedByDescending { it.latest() }
     "az" -> list.sortedBy { Versions.cleanTitle(it.name).lowercase() }
     "rating" -> list.sortedByDescending { it.rating.toFloatOrNull() ?: 0f }
     "year" -> list.sortedByDescending { it.year.filter { c -> c.isDigit() }.take(4).toIntOrNull() ?: yearOf(it.name) }

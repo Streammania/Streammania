@@ -144,7 +144,7 @@ fun LoginScreen(vm: AppViewModel) {
                             Box(
                                 Modifier.clip(RoundedCornerShape(6.dp)).background(Color.White).padding(horizontal = 7.dp, vertical = 2.dp)
                             ) {
-                                Text("QUICKEST", style = Txt.Caption.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp), color = Color.Black)
+                                Text("QUICKEST", style = Txt.Caption.copy(fontSize = 11.tsp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp), color = Color.Black)
                             }
                             Spacer(Modifier.height(7.dp))
                             Text("Use your phone", style = Txt.Headline.copy(fontWeight = FontWeight.Bold))
