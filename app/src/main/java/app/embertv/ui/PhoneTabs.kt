@@ -69,10 +69,9 @@ import app.embertv.data.toChannel
 import app.embertv.data.toMovie
 import app.embertv.data.toSeries
 
-private fun withVirtualCategories(cats: List<Category>, allLabel: String, recent: Boolean): List<Category> =
-    listOf(Category(FAVOURITES, "Favourites")) +
-        (if (recent) listOf(Category(RECENT, "Recently added")) else emptyList()) +
-        listOf(Category(ALL, allLabel)) + cats
+/** Movies and series; Live TV and the guide have their own (see [rememberLiveCategories]). */
+private fun withVirtualCategories(cats: List<Category>, allLabel: String): List<Category> =
+    listOf(Category(FAVOURITES, "Favourites"), Category(RECENT, "Recently added"), Category(ALL, allLabel)) + cats
 
 /** Loads a section's categories, then shows chips above [content] for the chosen one. */
 @Composable
@@ -92,8 +91,9 @@ private fun CategorySection(
         is LoadResult.Loading -> SkeletonPhonePage(posters = allLabel == "All movies" || allLabel == "All series")
         is LoadResult.Err -> ErrorView(c.message) { vm.reload() }
         is LoadResult.Ok -> {
-            val categories = remember(c.value) { withVirtualCategories(c.value, allLabel, recent = allLabel != "All channels") }
-            val selectedId = section.categoryId ?: c.value.firstOrNull()?.id ?: ALL
+            val channels = allLabel == "All channels"
+            val categories = if (channels) rememberLiveCategories(vm, c.value) else remember(c.value) { withVirtualCategories(c.value, allLabel) }
+            val selectedId = if (channels) rememberLiveCategory(vm, section, categories, c.value) else section.categoryId ?: c.value.firstOrNull()?.id ?: ALL
             // The chips live in the frosted header, which belongs to PhoneHome.
             val holder = LocalHeaderChips.current
             val spec = ChipsSpec(categories, selectedId, section.rail) { section.categoryId = it.id }
@@ -104,21 +104,12 @@ private fun CategorySection(
     }
 }
 
-@Composable
-private fun rememberChannels(vm: AppViewModel, repo: Repository, categoryId: String): LoadResult<List<Channel>> {
-    val favSnapshot = if (categoryId == FAVOURITES) vm.favourites.filter { it.type == ContentType.LIVE } else null
-    val load by rememberLoad(repo, categoryId, vm.reloadToken, favSnapshot) {
-        favSnapshot?.let { favs -> repo.resolveAll(favs.map { it.toChannel() }) } ?: repo.channels(categoryId)
-    }
-    return load
-}
-
 // ---------------- Live ----------------
 
 @Composable
 fun PhoneLiveTab(vm: AppViewModel) {
     CategorySection(vm, vm.live, "All channels", "Loading channels…", { it.liveCategories() }) { repo, categoryId ->
-        when (val r = rememberChannels(vm, repo, categoryId)) {
+        when (val r = rememberLiveChannels(vm, repo, vm.live, categoryId)) {
             is LoadResult.Loading -> SkeletonRows()
             is LoadResult.Err -> ErrorView(r.message) { vm.reload() }
             is LoadResult.Ok -> {
@@ -195,7 +186,7 @@ fun PhoneGuideTab(vm: AppViewModel) {
     }
 
     CategorySection(vm, vm.guide, "All channels", "Loading guide…", { it.liveCategories() }) { repo, categoryId ->
-        when (val r = rememberChannels(vm, repo, categoryId)) {
+        when (val r = rememberLiveChannels(vm, repo, vm.guide, categoryId)) {
             is LoadResult.Loading -> SkeletonRows()
             is LoadResult.Err -> ErrorView(r.message) { vm.reload() }
             is LoadResult.Ok -> {
@@ -445,6 +436,7 @@ private fun PhoneGuideRow(
     // The whole day's guide; today shows now and next straight away while it loads.
     val full = rememberFullProgrammes(repo, channel.streamId)
     val quick = if (day == 0) rememberProgrammes(repo, channel.streamId) else null
+    val vm = LocalAppVm.current
     val programmes = full ?: quick
     val dayEnd = dayStart + 86_400L
     val list = programmes.orEmpty().filter { it.end > dayStart && it.start < dayEnd }
@@ -501,6 +493,7 @@ private fun PhoneGuideRow(
                         val live = p.isLive(now)
                         val past = p.end <= now
                         val catchup = past && catchupAvailable(channel, p, now)
+                        val reminded = p.start > now && vm.hasReminder(channel.streamId, p.start)
                         val isSelected = selected?.channel?.streamId == channel.streamId && selected.programme?.start == p.start
                         val shape = RoundedCornerShape(12.dp)
                         // Keep the name in view when the programme started before the left edge.
@@ -541,6 +534,15 @@ private fun PhoneGuideRow(
                                         androidx.compose.material3.Icon(
                                             EmberIcons.Catchup,
                                             "On catch-up",
+                                            tint = if (isSelected) Color.Black else Ember.Text,
+                                            modifier = Modifier.size(12.dp),
+                                        )
+                                        Spacer(Modifier.width(4.dp))
+                                    }
+                                    if (reminded) {
+                                        androidx.compose.material3.Icon(
+                                            EmberIcons.Bell,
+                                            "Reminder set",
                                             tint = if (isSelected) Color.Black else Ember.Text,
                                             modifier = Modifier.size(12.dp),
                                         )

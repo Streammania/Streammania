@@ -54,10 +54,8 @@ fun LiveSection(vm: AppViewModel) {
         is LoadResult.Loading -> SkeletonPage(posters = false)
         is LoadResult.Err -> ErrorView(c.message) { vm.reload() }
         is LoadResult.Ok -> {
-            val categories = remember(c.value) {
-                listOf(Category(FAVOURITES, "Favourites"), Category(ALL, "All channels")) + c.value
-            }
-            val selectedId = section.categoryId ?: c.value.firstOrNull()?.id ?: ALL
+            val categories = rememberLiveCategories(vm, c.value)
+            val selectedId = rememberLiveCategory(vm, section, categories, c.value)
             val select = rememberCategorySelector(section)
             var focusedChannel by remember { mutableStateOf<Channel?>(null) }
             Row(Modifier.fillMaxSize().padding(start = 44.dp, end = 48.dp, top = 6.dp)) {
@@ -92,11 +90,7 @@ private fun ChannelList(
     modifier: Modifier,
     onFocusChannel: (Channel) -> Unit,
 ) {
-    val favSnapshot = if (categoryId == FAVOURITES) vm.favourites.filter { it.type == ContentType.LIVE } else null
-    val load by rememberLoad(repo, categoryId, vm.reloadToken, favSnapshot) {
-        favSnapshot?.let { favs -> repo.resolveAll(favs.map { it.toChannel() }) } ?: repo.channels(categoryId)
-    }
-    when (val r = load) {
+    when (val r = rememberLiveChannels(vm, repo, vm.live, categoryId)) {
         is LoadResult.Loading -> SkeletonRows(modifier)
         is LoadResult.Err -> ErrorView(r.message, modifier) { vm.reload() }
         is LoadResult.Ok -> {

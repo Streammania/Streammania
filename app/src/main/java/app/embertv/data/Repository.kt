@@ -530,7 +530,14 @@ class Repository(val client: XtreamClient) {
         return list.firstOrNull { it.streamId == channel.streamId } ?: channel
     }
 
-    suspend fun resolveAll(channels: List<Channel>): List<Channel> = channels.map { resolve(it) }
+    suspend fun resolveAll(channels: List<Channel>): List<Channel> {
+        // One channel from each category first, a few at a time, so they're not fetched one by one.
+        val few = Semaphore(3)
+        kotlinx.coroutines.coroutineScope {
+            channels.filter { !it.hasArchive }.distinctBy { it.categoryId }.map { c -> async { few.withPermit { resolve(c) } } }.forEach { it.await() }
+        }
+        return channels.map { resolve(it) }
+    }
 
     /** Some panels ignore category_id and return everything, so filter defensively. */
     private inline fun <T> List<T>.onlyCategory(id: String, category: (T) -> String): List<T> {

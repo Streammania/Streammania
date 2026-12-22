@@ -164,7 +164,7 @@ class Prefs(context: Context) {
         val e = sp.edit()
         for (key in sp.all.keys) {
             val belongs = if (id == MAIN_PROFILE) {
-                key in setOf("favourites", "history", "recent_channels", "audio_lang", "subs", "reminders", "category_rules", "teams", "watched", "hidden_channels", "sport_leagues", "sport_others", "series_seen", "fav_series_updated", "fav_series_sorted", "last_watched", "home_order", "home_hidden", "backdrop", "text_scale", "show_hints", "autoplay_next", "kickoff_reminders", "finished_at", "match_reminders", "home_artwork", "recent_searches", "featured_cache", "banner_mode", "watch_today", "auto_banners", "clock_theme") ||
+                key in setOf("favourites", "history", "recent_channels", "audio_lang", "subs", "reminders", "category_rules", "teams", "watched", "hidden_channels", "sport_leagues", "sport_others", "series_seen", "live_category", "fav_series_updated", "fav_series_sorted", "last_watched", "home_order", "home_hidden", "backdrop", "text_scale", "show_hints", "autoplay_next", "kickoff_reminders", "finished_at", "match_reminders", "home_artwork", "recent_searches", "featured_cache", "banner_mode", "watch_today", "auto_banners", "clock_theme") ||
                     key.startsWith("pos_") || key.startsWith("last_ep_")
             } else {
                 key.startsWith("p_${id}_")
@@ -364,6 +364,13 @@ class Prefs(context: Context) {
         get() = decodeFavourites(sp.getString(pk("favourites"), "[]"))
         set(value) {
             sp.edit().putString(pk("favourites"), encodeFavourites(value)).apply()
+        }
+
+    /** The Live TV or guide category this profile used last. */
+    var lastLiveCategory: String
+        get() = sp.getString(pk("live_category"), "") ?: ""
+        set(value) {
+            sp.edit().putString(pk("live_category"), value).apply()
         }
 
     /** Channels this profile watched recently, newest first. */

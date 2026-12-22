@@ -92,10 +92,8 @@ fun GuideSection(vm: AppViewModel) {
         is LoadResult.Loading -> SkeletonPage(posters = false)
         is LoadResult.Err -> ErrorView(c.message) { vm.reload() }
         is LoadResult.Ok -> {
-            val categories = remember(c.value) {
-                listOf(Category(FAVOURITES, "Favourites"), Category(ALL, "All channels")) + c.value
-            }
-            val selectedId = section.categoryId ?: c.value.firstOrNull()?.id ?: ALL
+            val categories = rememberLiveCategories(vm, c.value)
+            val selectedId = rememberLiveCategory(vm, section, categories, c.value)
             val select = rememberCategorySelector(section)
             // Half-hour steps away from now: negative is earlier (catch-up), positive is later.
             var step by remember { mutableIntStateOf(0) }
@@ -126,10 +124,7 @@ private fun GuideGrid(
     onStep: (Int) -> Unit,
     modifier: Modifier,
 ) {
-    val favSnapshot = if (categoryId == FAVOURITES) vm.favourites.filter { it.type == ContentType.LIVE } else null
-    val load by rememberLoad(repo, categoryId, vm.reloadToken, favSnapshot) {
-        favSnapshot?.let { favs -> repo.resolveAll(favs.map { it.toChannel() }) } ?: repo.channels(categoryId)
-    }
+    val load = rememberLiveChannels(vm, repo, vm.guide, categoryId)
     var focus by remember { mutableStateOf<GuideFocus?>(null) }
     var details by remember { mutableStateOf<GuideFocus?>(null) }
     var pickingGroup by remember { mutableStateOf(false) }
@@ -557,6 +552,7 @@ internal fun GuideRow(
     if (wantFull) full = true
     val short = rememberProgrammes(repo, channel.streamId)
     val programmes = if (full) rememberFullProgrammes(repo, channel.streamId) ?: short else short
+    val vm = LocalAppVm.current
     Row(Modifier.fillMaxWidth().height(rowHeight)) {
         Row(
             Modifier
@@ -601,6 +597,7 @@ internal fun GuideRow(
                 key(slotKey) {
                     // A single call either way, so the same block (and its highlight) carries on.
                     val live = p == null || p.isLive(now)
+                    val reminded = p != null && p.start > now && vm.hasReminder(channel.streamId, p.start)
                     val blockModifier = if (p == null) {
                         Modifier.fillMaxSize()
                     } else {
@@ -617,6 +614,7 @@ internal fun GuideRow(
                         compact = compact,
                         past = p != null && p.end <= now,
                         catchup = p != null && p.end <= now && catchupAvailable(channel, p, now),
+                        reminded = reminded,
                         progress = if (p != null && p.isLive(now)) ((now - p.start).toFloat() / (p.end - p.start).coerceAtLeast(1)) else null,
                         focusKey = if (live) "guide:${channel.streamId}:now" else "guide:${channel.streamId}:${p!!.start}",
                         autoFocus = autoFocusLive && live,
@@ -647,6 +645,7 @@ private fun ProgrammeBlock(
     onClick: () -> Unit,
     past: Boolean = false,
     catchup: Boolean = false,
+    reminded: Boolean = false,
     progress: Float? = null,
     onLongClick: (() -> Unit)? = null,
     autoFocus: Boolean = false,
@@ -685,13 +684,22 @@ private fun ProgrammeBlock(
                         )
                         Spacer(Modifier.width(5.dp))
                     }
+                    if (reminded) {
+                        androidx.compose.material3.Icon(
+                            EmberIcons.Bell,
+                            contentDescription = "Reminder set",
+                            tint = if (focused) Color.Black else Ember.Text,
+                            modifier = Modifier.size(if (compact) 12.dp else 14.dp),
+                        )
+                        Spacer(Modifier.width(5.dp))
+                    }
                     Text(
                         title,
                         style = Txt.Label.copy(fontSize = if (compact) 13.tsp else 15.tsp, fontWeight = if (live) FontWeight.SemiBold else FontWeight.Medium),
                         color = when {
                             focused -> Color.Black
                             past && !catchup -> Ember.Faint
-                            live -> Ember.Text
+                            live || reminded -> Ember.Text
                             else -> Ember.Dim
                         },
                         maxLines = 1,
@@ -911,7 +919,11 @@ fun PlayerGuide(
     val repo = vm.repo ?: return
     var pickingGroup by remember { mutableStateOf(false) }
     var pickingDay by remember { mutableStateOf(false) }
-    val categories = (rememberLoad(repo) { repo.liveCategories() }.value as? LoadResult.Ok)?.value.orEmpty()
+    val provider = (rememberLoad(repo) { repo.liveCategories() }.value as? LoadResult.Ok)?.value
+    // Favourites and Recently watched first, as in the main guide (only when there's something in them).
+    val categories = if (provider == null) emptyList() else rememberLiveCategories(vm, provider).filter { c ->
+        vm.savedChannels(c.id)?.isNotEmpty() ?: true
+    }
     val groupName = categories.firstOrNull { it.id == groupId }?.name?.removePrefix("★  ") ?: "Categories"
     val now = LocalNow.current
     var step by remember { mutableIntStateOf(0) }

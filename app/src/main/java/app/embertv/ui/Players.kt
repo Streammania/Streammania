@@ -973,14 +973,14 @@ fun LivePlayerScreen(vm: AppViewModel, channelsIn: List<Channel>, startIndex: In
             val group by produceState<List<Channel>?>(null, groupId) {
                 val repo = vm.repo
                 value = if (groupId == null || repo == null) null else try {
-                    channelsOnce(repo.channels(groupId), vm.qualityChoice, vm.channelsOnce)
+                    channelsOnce(vm.savedChannels(groupId)?.let { repo.resolveAll(it) } ?: repo.channels(groupId), vm.qualityChoice, vm.channelsOnce)
                 } catch (e: kotlinx.coroutines.CancellationException) {
                     throw e
                 } catch (e: Exception) {
                     null
                 }
             }
-            val wider = group?.takeIf { g -> guideGroup != null || g.size > channels.size }
+            val wider = group?.takeIf { g -> g.isNotEmpty() && (guideGroup != null || g.size > channels.size) }
             val guideList = wider ?: channels
             val guideIndex = if (wider == null) index else {
                 val name = playingNow?.let { channelParts(it.name).first }
