@@ -201,11 +201,11 @@ class PhoneLoginServer(
         <title>Streammania · $title</title>
         <style>
           :root { color-scheme: dark; }
-          body { margin: 0; min-height: 100vh; background: radial-gradient(circle at 20% 0%, rgba(255,106,43,.16), transparent 55%), #0b0b0f; color: #f5f5f7;
+          body { margin: 0; min-height: 100vh; background: radial-gradient(circle at 20% 0%, rgba(226,177,90,.14), transparent 55%), #0b0b0f; color: #f5f5f7;
                  font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
           main { max-width: 420px; margin: 0 auto; padding: 36px 20px 48px; }
           .brand { font-weight: 800; font-size: 24px; letter-spacing: -0.6px; margin-bottom: 30px; }
-          .brand span { background: linear-gradient(90deg, #FFB547, #FF6A2B, #E8362A); -webkit-background-clip: text; background-clip: text; color: transparent; }
+          .brand span { background: linear-gradient(90deg, #F6DC9C, #E2B15A, #C58A38); -webkit-background-clip: text; background-clip: text; color: transparent; }
           h1 { font-size: 28px; margin: 0 0 6px; letter-spacing: -0.4px; }
           .msg { color: #a8a8b3; margin: 0 0 10px; }
           .lock { color: #a8a8b3; font-size: 13px; font-weight: 600; margin: 0 0 24px; }

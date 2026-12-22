@@ -341,8 +341,8 @@ fun WelcomeCard() {
     }
 }
 
-/** The brand's warm glow: amber through orange to red. */
-val EmberGradient = listOf(Color(0xFFFFB547), Color(0xFFFF6A2B), Color(0xFFE8362A))
+/** The brand's gold, light to deep, as on the S. (It runs across the whole name, so "mania" gets the second half.) */
+val EmberGradient = listOf(Color(0xFFFBE7B0), Color(0xFFEDC777), Color(0xFFCF9642))
 
 /** The Streammania logo: the gold S with a play button, on a dark glass tile. Same as the app icon. */
 @Composable
@@ -362,7 +362,7 @@ fun Wordmark(large: Boolean = false) {
         Text(
             buildAnnotatedString {
                 append("stream")
-                // "mania" glows from amber to red, like the mark.
+                // "mania" in gold, like the mark.
                 withStyle(SpanStyle(brush = androidx.compose.ui.graphics.Brush.horizontalGradient(EmberGradient))) { append("mania") }
             },
             fontSize = if (large) 30.sp else 21.sp,

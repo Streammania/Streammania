@@ -182,7 +182,7 @@ private fun FavouriteOrder(vm: AppViewModel) {
                 focusKey = "chan:fav:${f.key}",
                 shape = shape,
                 focusedScale = if (isMoving) 1.05f else 1.03f,
-                color = if (isMoving) Color(0x40FF7A3D) else Color(0x14FFFFFF),
+                color = if (isMoving) Color(0x40FFFFFF) else Color(0x14FFFFFF),
                 focusedColor = Color.White,
                 onFocusChange = { if (!it && moving == f.key) moving = null },
                 onClick = { if (isTv) moving = if (isMoving) null else f.key },
