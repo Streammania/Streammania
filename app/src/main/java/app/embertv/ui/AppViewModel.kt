@@ -2081,9 +2081,56 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             waitForHomeRows()
             waitForQuiet()
             val fresh = newEpisodesFor(r)
+            if (repo === r) bringNewEpisodesForward(r)
             val (becauseOf, because) = becauseYouWatched(r)
             if (repo === r) homeExtras = HomeExtras(fresh, becauseOf, because)
         }
+    }
+
+    /**
+     * A series in My Series that's had a new episode since we last looked moves to the front of the
+     * row (newest first), and stays there until you move it or another one gets a new episode.
+     * The first time, it only notes where each one's up to, so nothing jumps about.
+     */
+    private suspend fun bringNewEpisodesForward(r: Repository) {
+        val mine = favourites.filter { it.type == ContentType.SERIES }
+        if (mine.isEmpty()) return
+        val all = try {
+            r.allSeries()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            return
+        } catch (e: OutOfMemoryError) {
+            return
+        }
+        val byId = kotlinx.coroutines.withContext(quietWork) {
+            val m = HashMap<Int, Series>()
+            for (s in all) {
+                m[s.seriesId] = s
+                for (v in s.versions) m.putIfAbsent(v.seriesId, s)
+            }
+            m
+        }
+        val known = prefs.favSeriesUpdated
+        val now = HashMap<Int, Long>()
+        val newer = ArrayList<Pair<Favourite, Long>>()
+        for (f in mine) {
+            val s = byId[f.id] ?: continue
+            val updated = (listOf(s) + s.versions).maxOf { it.updated }
+            now[f.id] = updated
+            val before = known[f.id]
+            if (before != null && updated > before) newer += f to updated
+        }
+        prefs.favSeriesUpdated = now
+        if (newer.isEmpty()) return
+        val front = newer.sortedByDescending { it.second }.map { it.first.key }.toSet()
+        val moved = favourites.filter { it.key in front }.sortedBy { f -> newer.indexOfFirst { it.first.key == f.key }.let { i -> -newer[i].second } }
+        val rest = favourites.filterNot { it.key in front }
+        // Series go before the rest of the list; films and channels keep their own order among themselves.
+        favourites.clear()
+        favourites.addAll(moved + rest)
+        prefs.favourites = favourites.toList()
     }
 
     private suspend fun newEpisodesFor(r: Repository): List<Series> {
