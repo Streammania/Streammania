@@ -1073,7 +1073,6 @@ fun LivePlayerScreen(vm: AppViewModel, channelsIn: List<Channel>, startIndex: In
                         channel = channel,
                         stats = videoStats,
                         isFavourite = vm.isFavourite(ContentType.LIVE, channel.streamId),
-                        format = if (alternate) (if (vm.streamFormat == "m3u8") "TS" else "HLS") else (if (vm.streamFormat == "m3u8") "HLS" else "TS"),
                         isTv = isTv,
                         // The remote hints make way for the buttons.
                         showHints = !controlsOpen,
@@ -1405,7 +1404,6 @@ private fun LiveInfoBar(
     channel: Channel,
     stats: VideoStats?,
     isFavourite: Boolean,
-    format: String,
     isTv: Boolean,
     showHints: Boolean = true,
     tight: Boolean = false,
@@ -1502,11 +1500,7 @@ private fun LiveInfoBar(
                     }
                 }
                 Spacer(Modifier.width(24.dp))
-                Column(horizontalAlignment = Alignment.End) {
-                    Text(formatClock(now), style = Txt.Title)
-                    Spacer(Modifier.height(6.dp))
-                    Text(format, style = Txt.Caption, color = Ember.Faint)
-                }
+                Text(formatClock(now), style = Txt.Title)
             }
         }
     }
@@ -1570,7 +1564,7 @@ private fun BoxScope.ZapList(
     }
 }
 
-/** A channel in the list over live TV: number, logo, name and what's on now, white when selected. */
+/** A channel in the list over live TV: logo, name and what's on now, white when selected. */
 @Composable
 private fun ZapRow(vm: AppViewModel, c: Channel, playing: Boolean, onClick: () -> Unit) {
     val repo = vm.repo
@@ -1586,14 +1580,8 @@ private fun ZapRow(vm: AppViewModel, c: Channel, playing: Boolean, onClick: () -
         onClick = onClick,
     ) { focused ->
         Row(Modifier.fillMaxSize().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                if (c.num > 0) "${c.num}" else "",
-                style = Txt.Caption,
-                color = if (focused) Color(0xFF55555C) else Ember.Faint,
-                maxLines = 1,
-                modifier = Modifier.width(44.dp),
-            )
-            ChannelLogo(c.icon, c.name, Modifier.size(width = 54.dp, height = 36.dp))
+            // No provider number (often five digits), as in Live TV and the guide: the name gets the room.
+            ChannelLogo(c.icon, c.name, Modifier.size(width = 54.dp, height = 36.dp), onWhite = focused)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(channelParts(c.name).first, style = Txt.Label, color = if (focused) Color.Black else Ember.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)

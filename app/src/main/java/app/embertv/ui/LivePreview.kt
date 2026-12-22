@@ -105,6 +105,8 @@ fun LivePreview(vm: AppViewModel, channel: Channel?, modifier: Modifier = Modifi
         DisposableEffect(lifecycle, exo) {
             val observer = LifecycleEventObserver { _, event ->
                 if (event == Lifecycle.Event.ON_STOP) exo.stop()
+                // Back in the app: pick the picture up again.
+                if (event == Lifecycle.Event.ON_START && exo.mediaItemCount > 0) exo.prepare()
             }
             lifecycle.addObserver(observer)
             onDispose { lifecycle.removeObserver(observer) }
@@ -140,16 +142,7 @@ fun LivePreview(vm: AppViewModel, channel: Channel?, modifier: Modifier = Modifi
             }
         }
         if (showing && !failed) {
-            Box(
-                Modifier
-                    .align(Alignment.TopStart)
-                    .padding(8.dp)
-                    .clip(RoundedCornerShape(5.dp))
-                    .background(Ember.Live)
-                    .padding(horizontal = 6.dp, vertical = 2.dp)
-            ) {
-                Text("LIVE", style = Txt.Caption.copy(fontSize = 11.tsp, fontWeight = FontWeight.Bold), color = Color.White)
-            }
+            Box(Modifier.align(Alignment.TopStart).padding(8.dp)) { LiveTag() }
         }
     }
 }

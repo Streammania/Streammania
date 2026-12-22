@@ -185,7 +185,7 @@ private fun GuideGrid(
                             .padding(horizontal = 6.dp),
                     ) {
                         Text(
-                            "GROUPS",
+                            "CATEGORIES",
                             style = Txt.Caption.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 1.3.sp),
                             color = Ember.Faint,
                             modifier = Modifier.padding(start = 12.dp, top = 12.dp, bottom = 2.dp),
@@ -229,7 +229,7 @@ private fun GuideGrid(
                             if (channels.isEmpty()) {
                                 EmptyView(
                                     if (categoryId == FAVOURITES) "${holdPrompt()} any channel to add it to your favourites."
-                                    else "No channels in this group.",
+                                    else "No channels in this category.",
                                     Modifier.weight(1f),
                                 )
                             } else {
@@ -353,7 +353,7 @@ internal fun guideKey(
 
 /** The top of the guide: the highlighted programme, big, with its time and how far through it is. */
 @Composable
-internal fun GuideInfo(focus: GuideFocus?, now: Long) {
+internal fun GuideInfo(focus: GuideFocus?, now: Long, lines: Int = if (Txt.scale > 1.2f) 1 else 2) {
     Column(Modifier.fillMaxSize().padding(top = 6.dp)) {
         if (focus == null) {
             Text("TV GUIDE", style = Txt.Caption.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 1.3.sp), color = Ember.Dim)
@@ -419,8 +419,9 @@ internal fun GuideInfo(focus: GuideFocus?, now: Long) {
             Text(
                 p.description,
                 style = Txt.Body.copy(fontSize = 14.sp, lineHeight = 19.sp),
-                color = Ember.Faint,
-                maxLines = 2,
+                color = Ember.Dim,
+                // Only as many whole lines as there's room for, never half of one.
+                maxLines = lines,
                 overflow = TextOverflow.Ellipsis,
             )
         }
@@ -472,7 +473,7 @@ internal fun TimeHeader(
         for (slot in 0 until WINDOW_MINUTES / 30) {
             val t = windowStart + slot * 1800L
             val x = dpPerMinute * (slot * 30).toFloat()
-            // Leave room for the orange "now" time rather than printing over it.
+            // Leave room for the red "now" time rather than printing over it.
             if (showNow && x > nowOffset - 56.dp && x < nowOffset + 30.dp) continue
             Row(
                 Modifier.offset(x = channelColumn + dpPerMinute * (slot * 30).toFloat()).fillMaxHeight(),
@@ -584,13 +585,7 @@ internal fun GuideRow(
             )
             if (tag != null) {
                 Spacer(Modifier.width(6.dp))
-                Box(
-                    Modifier
-                        .glassSurface(RoundedCornerShape(5.dp), Color(0x1AFFFFFF))
-                        .padding(horizontal = 4.dp, vertical = 1.dp)
-                ) {
-                    Text(tag, style = Txt.Caption.copy(fontSize = 11.tsp, fontWeight = FontWeight.Bold, letterSpacing = 0.3.sp), color = Ember.Dim, maxLines = 1)
-                }
+                ChannelQualityTag(tag)
             }
         }
         Box(Modifier.width(gridWidth).fillMaxHeight()) {
@@ -741,7 +736,7 @@ private fun GroupPicker(categories: List<Category>, selectedId: String, onDismis
                 .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            SheetTitle("Channel group", eyebrow = "TV guide")
+            SheetTitle("Category", eyebrow = "TV guide")
             Spacer(Modifier.height(16.dp))
             LazyColumn(
                 Modifier.width(380.dp),
@@ -866,7 +861,7 @@ internal fun ProgrammeDialog(vm: AppViewModel, focus: GuideFocus, channels: List
         }
     }
 
-    val eyebrow = "${channel.name}  ·  ${formatDay(p.start, now)}  ${formatClock(p.start)} – ${formatClock(p.end)}" + if (live) "  ·  LIVE" else ""
+    val eyebrow = "${channelParts(channel.name).first}  ·  ${formatDay(p.start, now)}  ${formatClock(p.start)} – ${formatClock(p.end)}" + if (live) "  ·  LIVE" else ""
     val note = when {
         past && !catchup -> "This programme isn't available on catch-up."
         !past && !live && reminded -> "You'll get a reminder when it starts, as long as Streammania is open."
@@ -915,8 +910,9 @@ fun PlayerGuide(
 ) {
     val repo = vm.repo ?: return
     var pickingGroup by remember { mutableStateOf(false) }
+    var pickingDay by remember { mutableStateOf(false) }
     val categories = (rememberLoad(repo) { repo.liveCategories() }.value as? LoadResult.Ok)?.value.orEmpty()
-    val groupName = categories.firstOrNull { it.id == groupId }?.name?.removePrefix("★  ") ?: "Groups"
+    val groupName = categories.firstOrNull { it.id == groupId }?.name?.removePrefix("★  ") ?: "Categories"
     val now = LocalNow.current
     var step by remember { mutableIntStateOf(0) }
     var focus by remember { mutableStateOf<GuideFocus?>(null) }
@@ -943,7 +939,7 @@ fun PlayerGuide(
                 .liquidGlass(RoundedCornerShape(28.dp), Color(0xE61B1B21))
                 .padding(start = 20.dp, end = 20.dp, top = 14.dp)
         ) {
-            Box(Modifier.fillMaxWidth().height(104.dp).clip(RoundedCornerShape(0.dp))) { GuideInfo(focus, now) }
+            Box(Modifier.fillMaxWidth().height(114.dp * Txt.scale)) { GuideInfo(focus, now, lines = 1) }
             Spacer(Modifier.height(4.dp))
             BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
                 val gridWidth = maxWidth - CHANNEL_COLUMN
@@ -952,7 +948,7 @@ fun PlayerGuide(
                     TimeHeader(
                         windowStart, dpPerMinute, now, groupName,
                         onGroup = { pickingGroup = true },
-                        onDay = {},
+                        onDay = { pickingDay = true },
                         onFocusHeader = {},
                         showChips = onGroupPicked != null,
                     )
@@ -1012,7 +1008,7 @@ fun PlayerGuide(
                     .liquidGlass(RoundedCornerShape(28.dp), Color(0xF51B1B21))
                     .padding(start = 14.dp, end = 14.dp, top = 18.dp)
             ) {
-                Text("CHANNEL GROUP", style = Txt.Caption.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 1.3.sp), color = Ember.Dim, modifier = Modifier.padding(start = 12.dp))
+                Text("CATEGORIES", style = Txt.Caption.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 1.3.sp), color = Ember.Dim, modifier = Modifier.padding(start = 12.dp))
                 Spacer(Modifier.height(6.dp))
                 CategoryRail(
                     categories = categories,
@@ -1033,4 +1029,10 @@ fun PlayerGuide(
     }
     val d = details
     if (d != null) ProgrammeDialog(vm, d, channels) { details = null }
+    if (pickingDay) {
+        DayPicker(now, windowStart, onDismiss = { pickingDay = false }) { days ->
+            pickingDay = false
+            step = (days * 48).coerceIn(-MAX_STEPS, MAX_STEPS)
+        }
+    }
 }

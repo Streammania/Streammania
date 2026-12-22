@@ -368,8 +368,14 @@ fun Placeholder(name: String, modifier: Modifier = Modifier, fontSizeSp: Int = 2
 }
 
 @Composable
-fun ChannelLogo(url: String, name: String, modifier: Modifier = Modifier) {
-    Box(modifier.clip(RoundedCornerShape(8.dp)).background(Color(0x14FFFFFF)), contentAlignment = Alignment.Center) {
+fun ChannelLogo(
+    url: String,
+    name: String,
+    modifier: Modifier = Modifier,
+    /** On a row that's turned white: the tile goes dark, so white logos (there are lots) still show. */
+    onWhite: Boolean = false,
+) {
+    Box(modifier.clip(RoundedCornerShape(8.dp)).background(if (onWhite) Color(0xFF2A2A30) else Color(0x14FFFFFF)), contentAlignment = Alignment.Center) {
         if (url.isBlank()) {
             Text(initials(name), style = Txt.Caption, color = Ember.Dim)
         } else {
@@ -911,13 +917,16 @@ fun StarMark(size: androidx.compose.ui.unit.Dp = 14.dp, tint: Color = Ember.Text
 
 /** A small frosted quality tag (4K, FHD, HD, SD) beside a channel's name. */
 @Composable
-fun ChannelQualityTag(tag: String) {
+fun ChannelQualityTag(tag: String, onWhite: Boolean = false) {
     Box(
         Modifier
-            .glassSurface(RoundedCornerShape(5.dp), Color(0x1AFFFFFF))
+            .then(
+                if (onWhite) Modifier.clip(RoundedCornerShape(5.dp)).background(Color(0x1A000000))
+                else Modifier.glassSurface(RoundedCornerShape(5.dp), Color(0x1AFFFFFF))
+            )
             .padding(horizontal = 4.dp, vertical = 1.dp)
     ) {
-        Text(tag, style = Txt.Caption.copy(fontSize = 11.tsp, fontWeight = FontWeight.Bold, letterSpacing = 0.3.sp), color = Ember.Dim, maxLines = 1)
+        Text(tag, style = Txt.Caption.copy(fontSize = 11.tsp, fontWeight = FontWeight.Bold, letterSpacing = 0.3.sp), color = if (onWhite) Color(0xFF55555C) else Ember.Dim, maxLines = 1)
     }
 }
 

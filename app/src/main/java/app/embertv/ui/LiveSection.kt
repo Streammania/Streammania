@@ -190,16 +190,7 @@ fun ChannelRow(
         Row(Modifier.fillMaxSize().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             // No long provider numbers (TV or phone), just the logo and name, as in Apple's TV app.
             // Logos in a small frosted tile, so every shape and size lines up.
-            Box(
-                Modifier
-                    .size(if (compact) 52.dp else 66.dp, if (compact) 36.dp else 44.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(if (focused) Color(0x14000000) else Color(0x14FFFFFF))
-                    .padding(4.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                ChannelLogo(channel.icon, channel.name, Modifier.fillMaxSize())
-            }
+            ChannelLogo(channel.icon, channel.name, Modifier.size(if (compact) 52.dp else 66.dp, if (compact) 36.dp else 44.dp), onWhite = focused)
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -214,7 +205,7 @@ fun ChannelRow(
                     )
                     if (tag != null) {
                         Spacer(Modifier.width(8.dp))
-                        ChannelQualityTag(tag)
+                        ChannelQualityTag(tag, onWhite = focused)
                     }
                 }
                 if (current != null) {
@@ -237,7 +228,7 @@ fun ChannelRow(
             }
             if (isFavourite) {
                 Spacer(Modifier.width(8.dp))
-                StarMark(15.dp)
+                StarMark(15.dp, if (focused) Color.Black else Ember.Text)
             }
         }
     }

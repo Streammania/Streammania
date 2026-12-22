@@ -307,7 +307,7 @@ private fun PhoneGuideInfo(focus: GuideFocus?, now: Long, onWatch: () -> Unit, o
                 Spacer(Modifier.width(6.dp))
             }
             Text(
-                (if (ch.num > 0) "${ch.num}  ·  " else "") + channelParts(ch.name).first.uppercase(),
+                channelParts(ch.name).first.uppercase(),
                 style = Txt.Caption.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 1.2.sp),
                 color = Ember.Dim,
                 maxLines = 1,
@@ -367,6 +367,10 @@ private fun SmallPill(text: String, primary: Boolean, onClick: () -> Unit) {
     }
 }
 
+/** "Mon 22", for the day button. */
+private fun shortDay(epochSeconds: Long): String =
+    java.text.SimpleDateFormat("EEE d", java.util.Locale.UK).format(java.util.Date(epochSeconds * 1000))
+
 /** The day button and the times along the top, scrolling with the grid. */
 @Composable
 private fun PhoneTimeHeader(dayStart: Long, now: Long, day: Int, scroll: ScrollState, onDay: () -> Unit) {
@@ -383,9 +387,9 @@ private fun PhoneTimeHeader(dayStart: Long, now: Long, day: Int, scroll: ScrollS
                 Text(
                     when (day) {
                         0 -> "Today"
-                        -1 -> "Yday"
-                        1 -> "Tmrw"
-                        else -> formatDay(dayStart + 43_200L, now).take(6)
+                        // The whole word when there's room, the date when the column's narrow (sideways).
+                        -1, 1 -> if (P_CHANNEL == P_CHANNEL_UPRIGHT) formatDay(dayStart + 43_200L, now) else shortDay(dayStart + 43_200L)
+                        else -> shortDay(dayStart + 43_200L)
                     },
                     style = Txt.Caption.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp),
                     color = Ember.Text,
