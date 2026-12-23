@@ -78,7 +78,8 @@ fun rememberLiveCategory(vm: AppViewModel, section: SectionState, categories: Li
 fun rememberLiveChannels(vm: AppViewModel, repo: Repository, section: SectionState, categoryId: String): LoadResult<List<Channel>> {
     val saved = vm.savedChannels(categoryId)
     if (saved == null) {
-        val load by rememberLoad(repo, categoryId, vm.reloadToken) { repo.channels(categoryId) }
+        // Fresh for each category, so the last one's channels never flash up under the new one.
+        val load by androidx.compose.runtime.key(categoryId) { rememberLoad(repo, categoryId, vm.reloadToken) { repo.channels(categoryId) } }
         return load
     }
     // Fresh for each category, so one's channels are never shown under the other.
@@ -100,4 +101,50 @@ fun rememberLiveChannels(vm: AppViewModel, repo: Repository, section: SectionSta
         LaunchedEffect(saved.firstOrNull()?.streamId) { runCatching { section.list(categoryId).scrollToItem(0) } }
     }
     return remember(channels) { LoadResult.Ok(channels) }
+}
+
+/** The last few long lists already worked out, so going back to one is instant. */
+private object WorkedOut {
+    private class Entry(val source: List<Channel>, val quality: String, val once: Boolean, val rows: List<GuideChannel>)
+
+    private val kept = ArrayDeque<Entry>()
+
+    @Synchronized
+    fun find(source: List<Channel>, quality: String, once: Boolean): List<GuideChannel>? =
+        kept.firstOrNull { it.quality == quality && it.once == once && it.source.size == source.size && it.source == source }?.rows
+
+    @Synchronized
+    fun keep(source: List<Channel>, quality: String, once: Boolean, rows: List<GuideChannel>) {
+        kept.addFirst(Entry(source, quality, once, rows))
+        while (kept.size > 3) kept.removeLast()
+    }
+}
+
+/**
+ * A category's channels as they're listed: each one once, whatever qualities the provider has it in.
+ * A long list (All channels can be thousands) is worked out in the background, so the screen and
+ * the remote carry on meanwhile; a short one is there straight away.
+ */
+@Composable
+fun rememberLiveRows(vm: AppViewModel, repo: Repository, section: SectionState, categoryId: String): LoadResult<List<GuideChannel>> {
+    val quality = vm.qualityChoice
+    val once = vm.channelsOnce
+    val list = when (val load = rememberLiveChannels(vm, repo, section, categoryId)) {
+        is LoadResult.Loading -> return LoadResult.Loading
+        is LoadResult.Err -> return load
+        is LoadResult.Ok -> load.value
+    }
+    val rows = androidx.compose.runtime.key(categoryId, list, quality, once) {
+        val state by produceState(
+            if (list.size <= 200) combineChannelQualities(list, quality, once) else WorkedOut.find(list, quality, once)
+        ) {
+            if (value == null) {
+                value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                    combineChannelQualities(list, quality, once).also { WorkedOut.keep(list, quality, once, it) }
+                }
+            }
+        }
+        state
+    }
+    return remember(rows) { if (rows == null) LoadResult.Loading else LoadResult.Ok(rows) }
 }

@@ -197,3 +197,18 @@ fun SkeletonCardRow(cardWidth: Dp, cardHeight: Dp, padding: androidx.compose.fou
         repeat(6) { Block(Modifier.width(cardWidth).height(cardHeight), radius = 18.dp) }
     }
 }
+
+/** The guide's rows on their way: a channel, then a couple of programmes, at the rows' own height. */
+@Composable
+fun SkeletonGuideRows(modifier: Modifier, rowHeight: Dp, rowGap: Dp, channelColumn: Dp) {
+    val pulse = rememberPulse()
+    Column(modifier.fillMaxSize().graphicsLayer { alpha = pulse }.padding(top = 2.dp), verticalArrangement = Arrangement.spacedBy(rowGap)) {
+        repeat(9) { i ->
+            Row(Modifier.fillMaxWidth().height(rowHeight), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Block(Modifier.width(channelColumn - 6.dp).fillMaxHeight(), radius = 8.dp)
+                Block(Modifier.weight(listOf(1f, 1.7f, 0.7f)[i % 3]).fillMaxHeight(), radius = 8.dp)
+                Block(Modifier.weight(1f).fillMaxHeight(), radius = 8.dp)
+            }
+        }
+    }
+}

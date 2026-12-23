@@ -746,7 +746,13 @@ fun EmptyView(text: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun ErrorView(message: String, modifier: Modifier = Modifier, onRetry: () -> Unit) {
+fun ErrorView(
+    message: String,
+    modifier: Modifier = Modifier,
+    /** Off beside a category list, so the highlight isn't pulled away while someone's moving through it. */
+    autoFocus: Boolean = true,
+    onRetry: () -> Unit,
+) {
     // Apple style: a quiet icon, a short title, the reason in grey, and one glass button.
     Box(modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
         Column(Modifier.widthIn(max = 460.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -761,7 +767,7 @@ fun ErrorView(message: String, modifier: Modifier = Modifier, onRetry: () -> Uni
             Spacer(Modifier.height(6.dp))
             Text(message, style = Txt.Body, color = Ember.Dim, textAlign = TextAlign.Center)
             Spacer(Modifier.height(22.dp))
-            GlassButton("Try again", EmberIcons.Restart, autoFocus = true, onClick = onRetry)
+            GlassButton("Try again", EmberIcons.Restart, autoFocus = autoFocus, onClick = onRetry)
         }
     }
 }

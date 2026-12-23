@@ -1,5 +1,7 @@
 package app.embertv.ui
 
+import androidx.compose.foundation.focusable
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.foundation.background
 import android.view.KeyEvent as AndroidKeyEvent
 import androidx.activity.compose.BackHandler
@@ -124,7 +126,8 @@ private fun GuideGrid(
     onStep: (Int) -> Unit,
     modifier: Modifier,
 ) {
-    val load = rememberLiveChannels(vm, repo, vm.guide, categoryId)
+    // Each channel once, whatever qualities the provider lists it in.
+    val load = rememberLiveRows(vm, repo, vm.guide, categoryId)
     var focus by remember { mutableStateOf<GuideFocus?>(null) }
     var details by remember { mutableStateOf<GuideFocus?>(null) }
     var pickingGroup by remember { mutableStateOf(false) }
@@ -132,6 +135,8 @@ private fun GuideGrid(
     // Down past the last channel carries on into the next group, at its first channel.
     var focusedRow by remember { mutableIntStateOf(-1) }
     var enterAtTop by remember { mutableStateOf(false) }
+    // Keeps the highlight while that group loads, so it doesn't jump up to the menu.
+    val hold = remember { androidx.compose.ui.focus.FocusRequester() }
     val now = LocalNow.current
     val windowStart = (now / 1800) * 1800 + step * 1800L
     val windowEnd = windowStart + WINDOW_MINUTES * 60
@@ -152,7 +157,7 @@ private fun GuideGrid(
             Row(Modifier.fillMaxWidth().height(INFO_HEIGHT), verticalAlignment = Alignment.Top) {
                 Box(Modifier.weight(1f).fillMaxHeight()) { GuideInfo(focus, now) }
                 Spacer(Modifier.width(24.dp))
-                val ch = focus?.channel ?: (load as? LoadResult.Ok)?.value?.firstOrNull()
+                val ch = focus?.channel ?: (load as? LoadResult.Ok)?.value?.firstOrNull()?.channel
                 if (vm.livePreview) {
                     LivePreview(vm, ch, Modifier.height(INFO_HEIGHT - 12.dp))
                 } else if (ch != null) {
@@ -166,10 +171,9 @@ private fun GuideGrid(
             }
             Spacer(Modifier.height(8.dp))
 
-            when (val r = load) {
-                is LoadResult.Loading -> SkeletonRows(Modifier.weight(1f))
-                is LoadResult.Err -> ErrorView(r.message, Modifier.weight(1f)) { vm.reload() }
-                is LoadResult.Ok -> Row(Modifier.fillMaxWidth().weight(1f)) {
+            // The categories stay put whatever's loading beside them, so the highlight always has a place.
+            Box(Modifier.fillMaxWidth().weight(1f)) {
+                Row(Modifier.fillMaxSize()) {
                     // Channel groups down the left, like TiviMate, in an Apple TV style frosted sidebar.
                     Column(
                         Modifier
@@ -192,6 +196,7 @@ private fun GuideGrid(
                             keyPrefix = "guide",
                             onFocusCategory = { c ->
                                 vm.guideFullScreen = true
+                                enterAtTop = false
                                 onFocusCategory(c.id)
                             },
                             onSelectCategory = { c -> onCategory(c.id) },
@@ -201,12 +206,18 @@ private fun GuideGrid(
                         )
                     }
                     Spacer(Modifier.width(10.dp))
-                    // Each channel once, whatever qualities the provider lists it in.
-                    val rows = remember(r.value, vm.qualityChoice, vm.channelsOnce) { combineChannelQualities(r.value, vm.qualityChoice, vm.channelsOnce) }
+                    val rows = (load as? LoadResult.Ok)?.value.orEmpty()
                     val channels = remember(rows) { rows.map { it.channel } }
                     val compact = vm.compactLists
                     val rowHeight = if (compact) COMPACT_ROW_HEIGHT else ROW_HEIGHT
                     BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
+                        Box(
+                            Modifier
+                                .size(1.dp)
+                                .focusRequester(hold)
+                                .focusProperties { canFocus = enterAtTop }
+                                .focusable()
+                        )
                         val gridWidth = maxWidth - GUIDE_CHANNEL_COLUMN
                         val dpPerMinute = gridWidth / WINDOW_MINUTES
                         Column(Modifier.fillMaxSize()) {
@@ -221,14 +232,17 @@ private fun GuideGrid(
                                 showGroup = false,
                                 channelColumn = GUIDE_CHANNEL_COLUMN,
                             )
-                            if (channels.isEmpty()) {
+                            if (load is LoadResult.Loading) {
+                                SkeletonGuideRows(Modifier.weight(1f), rowHeight, ROW_GAP, GUIDE_CHANNEL_COLUMN)
+                            } else if (load is LoadResult.Err) {
+                                ErrorView(load.message, Modifier.weight(1f), autoFocus = false) { vm.reload() }
+                            } else if (channels.isEmpty()) {
                                 EmptyView(
                                     if (categoryId == FAVOURITES) "${holdPrompt()} any channel to add it to your favourites."
                                     else "No channels in this category.",
                                     Modifier.weight(1f),
                                 )
                             } else {
-                                val channelKeys = remember(channels) { uniqueKeys(channels) { it.streamId } }
                                 val listState = vm.guide.list(categoryId)
                                 LaunchedEffect(categoryId, enterAtTop) { if (enterAtTop) runCatching { listState.scrollToItem(0) } }
                                 LazyColumn(
@@ -244,6 +258,7 @@ private fun GuideGrid(
                                             ) {
                                                 focusedRow = -1
                                                 enterAtTop = true
+                                                runCatching { hold.requestFocus() }
                                                 onCategory(categories[next].id)
                                                 true
                                             } else {
@@ -251,7 +266,7 @@ private fun GuideGrid(
                                             }
                                         },
                                 ) {
-                                    itemsIndexed(channels, key = { i, _ -> channelKeys[i] }) { index, ch ->
+                                    itemsIndexed(channels, key = { _, c -> c.streamId }) { index, ch ->
                                         GuideRow(
                                             repo = repo,
                                             channel = ch,

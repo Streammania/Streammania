@@ -180,12 +180,14 @@ class Repository(val client: XtreamClient) {
 
     suspend fun channels(categoryId: String): List<Channel> {
         val all = channelsIncludingHidden(categoryId)
-        return if (hiddenChannels.isEmpty()) all else all.filter { it.streamId !in hiddenChannels }
+        val hidden = hiddenChannels
+        return if (hidden.isEmpty()) all else withContext(Dispatchers.Default) { all.filter { it.streamId !in hidden } }
     }
 
     /** A group's channels with hidden ones still in, for choosing what to hide. */
     suspend fun channelsIncludingHidden(categoryId: String): List<Channel> {
-        if (categoryId == ALL) return rawAllChannels().filter { filter(ContentType.LIVE, it.categoryId) }
+        // Thousands of them: sifted in the background, so the screen never waits.
+        if (categoryId == ALL) return rawAllChannels().let { all -> withContext(Dispatchers.Default) { all.filter { filter(ContentType.LIVE, it.categoryId) } } }
         if (!filter(ContentType.LIVE, categoryId)) return emptyList()
         liveByCat[categoryId]?.let { return it }
         val everything = allLive

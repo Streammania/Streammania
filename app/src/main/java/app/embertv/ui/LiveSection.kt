@@ -90,12 +90,12 @@ private fun ChannelList(
     modifier: Modifier,
     onFocusChannel: (Channel) -> Unit,
 ) {
-    when (val r = rememberLiveChannels(vm, repo, vm.live, categoryId)) {
+    when (val r = rememberLiveRows(vm, repo, vm.live, categoryId)) {
         is LoadResult.Loading -> SkeletonRows(modifier)
-        is LoadResult.Err -> ErrorView(r.message, modifier) { vm.reload() }
+        is LoadResult.Err -> ErrorView(r.message, modifier, autoFocus = false) { vm.reload() }
         is LoadResult.Ok -> {
             // Each channel once, whatever qualities the provider lists it in (like the guide).
-            val channels = remember(r.value, vm.qualityChoice, vm.channelsOnce) { channelsOnce(r.value, vm.qualityChoice, vm.channelsOnce) }
+            val channels = remember(r.value) { r.value.map { it.channel } }
             if (channels.isEmpty()) {
                 EmptyView(
                     if (categoryId == FAVOURITES) "${holdPrompt()} any channel to add it to your favourites."
@@ -103,14 +103,13 @@ private fun ChannelList(
                     modifier,
                 )
             } else {
-                val channelKeys = remember(channels) { uniqueKeys(channels) { it.streamId } }
                 LazyColumn(
                     modifier = modifier.fillMaxHeight(),
                     state = vm.live.list(categoryId),
                     contentPadding = PaddingValues(top = 8.dp, bottom = 40.dp, start = 6.dp, end = 6.dp),
                     verticalArrangement = Arrangement.spacedBy(if (vm.compactLists) 4.dp else 6.dp),
                 ) {
-                    itemsIndexed(channels, key = { i, _ -> channelKeys[i] }) { index, ch ->
+                    itemsIndexed(channels, key = { _, c -> c.streamId }) { index, ch ->
                         ChannelRow(
                             repo = repo,
                             channel = ch,

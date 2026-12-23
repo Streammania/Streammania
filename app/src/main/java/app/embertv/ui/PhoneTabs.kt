@@ -109,11 +109,11 @@ private fun CategorySection(
 @Composable
 fun PhoneLiveTab(vm: AppViewModel) {
     CategorySection(vm, vm.live, "All channels", "Loading channels…", { it.liveCategories() }) { repo, categoryId ->
-        when (val r = rememberLiveChannels(vm, repo, vm.live, categoryId)) {
+        when (val r = rememberLiveRows(vm, repo, vm.live, categoryId)) {
             is LoadResult.Loading -> SkeletonRows()
             is LoadResult.Err -> ErrorView(r.message) { vm.reload() }
             is LoadResult.Ok -> {
-                val channels = remember(r.value, vm.qualityChoice, vm.channelsOnce) { channelsOnce(r.value, vm.qualityChoice, vm.channelsOnce) }
+                val channels = remember(r.value) { r.value.map { it.channel } }
                 if (channels.isEmpty()) {
                     EmptyView(
                         if (categoryId == FAVOURITES) "${holdPrompt()} any channel to add it to your favourites."
@@ -186,11 +186,11 @@ fun PhoneGuideTab(vm: AppViewModel) {
     }
 
     CategorySection(vm, vm.guide, "All channels", "Loading guide…", { it.liveCategories() }) { repo, categoryId ->
-        when (val r = rememberLiveChannels(vm, repo, vm.guide, categoryId)) {
+        when (val r = rememberLiveRows(vm, repo, vm.guide, categoryId)) {
             is LoadResult.Loading -> SkeletonRows()
             is LoadResult.Err -> ErrorView(r.message) { vm.reload() }
             is LoadResult.Ok -> {
-                val channels = remember(r.value, vm.qualityChoice, vm.channelsOnce) { channelsOnce(r.value, vm.qualityChoice, vm.channelsOnce) }
+                val channels = remember(r.value) { r.value.map { it.channel } }
                 if (channels.isEmpty()) {
                     EmptyView(
                         if (categoryId == FAVOURITES) "${holdPrompt()} any channel to add it to your favourites."

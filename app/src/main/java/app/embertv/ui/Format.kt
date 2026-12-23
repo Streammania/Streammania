@@ -84,7 +84,6 @@ fun initials(name: String): String {
 }
 
 /** Built once (these run for every channel in a list). */
-private val NOT_ALNUM = Regex("[^a-z0-9]")
 private val CHANNEL_TAG_FRONT = Regex("^\\s*[\\[(]?(UHD|4K|FHD|HD|SD|HEVC|H\\.?265)[\\])]?\\s*[:|\\-–]+\\s*", RegexOption.IGNORE_CASE)
 private val CHANNEL_TAG_BRACKET = Regex("^\\s*[\\[(](UHD|4K|FHD|HD|SD|HEVC)[\\])]\\s*", RegexOption.IGNORE_CASE)
 private val CHANNEL_TAG_END = Regex("\\s*[\\[(|\\-–]?\\s*\\b(UHD|4K|FHD|HD|SD|HEVC)\\b\\s*[\\])]?\\s*$", RegexOption.IGNORE_CASE)
@@ -94,6 +93,8 @@ private val CHANNEL_TAG_END = Regex("\\s*[\\[(|\\-–]?\\s*\\b(UHD|4K|FHD|HD|SD|
  * "FHD : BBC One" → ("BBC One", "FHD"); "Sky Sports Main Event HD" → ("Sky Sports Main Event", "HD").
  */
 fun channelParts(name: String): Pair<String, String?> {
+    // Most names have no quality in them: a quick look saves trying every pattern on each of thousands.
+    if (!mayHaveTag(name)) return name.trim() to null
     CHANNEL_TAG_FRONT.find(name)?.let { m ->
         val rest = name.substring(m.range.last + 1).trim()
         if (rest.isNotEmpty()) return rest to normaliseTag(m.groupValues[1])
@@ -102,11 +103,33 @@ fun channelParts(name: String): Pair<String, String?> {
         val rest = name.substring(m.range.last + 1).trim()
         if (rest.isNotEmpty()) return rest to normaliseTag(m.groupValues[1])
     }
-    CHANNEL_TAG_END.find(name)?.let { m ->
+    // Only the end of the name matters here.
+    CHANNEL_TAG_END.find(name, (name.length - 24).coerceAtLeast(0))?.let { m ->
         val rest = name.substring(0, m.range.first).trim()
         if (rest.isNotEmpty()) return rest to normaliseTag(m.groupValues[1])
     }
     return name.trim() to null
+}
+
+/** Whether a name has the letters of any quality tag in it (HD, SD, 4K, HEVC or H265). */
+private fun mayHaveTag(name: String): Boolean {
+    for (i in 1 until name.length) {
+        val a = name[i - 1]
+        when (name[i]) {
+            'D', 'd' -> if (a == 'H' || a == 'h' || a == 'S' || a == 's') return true
+            'K', 'k' -> if (a == '4') return true
+            'C', 'c' -> if (a == 'V' || a == 'v') return true
+            '5' -> if (a == '6') return true
+        }
+    }
+    return false
+}
+
+/** Just the letters and numbers, in lower case: the same for every way of writing a channel's name. */
+private fun plainKey(name: String): String {
+    val out = StringBuilder(name.length)
+    for (c in name.lowercase()) if (c in 'a'..'z' || c in '0'..'9') out.append(c)
+    return out.toString()
 }
 
 private fun normaliseTag(t: String): String = when (t.uppercase()) {
@@ -147,11 +170,12 @@ object EpgAlias {
  */
 fun combineChannelQualities(channels: List<app.embertv.data.Channel>, qualityChoice: String, combine: Boolean = true): List<GuideChannel> {
     if (!combine) return channels.distinctBy { it.streamId }.map { c -> channelParts(c.name).let { (n, t) -> GuideChannel(c, n, t, 1) } }
-    val groups = LinkedHashMap<String, MutableList<Pair<app.embertv.data.Channel, String?>>>()
+    // Each copy with its quality, and its name without it.
+    val groups = LinkedHashMap<String, MutableList<Triple<app.embertv.data.Channel, String?, String>>>()
     for (c in channels) {
         val (clean, tag) = channelParts(c.name)
-        val key = clean.lowercase().replace(NOT_ALNUM, "")
-        groups.getOrPut(key.ifEmpty { "id" + c.streamId }) { ArrayList() }.add(c to tag)
+        val key = plainKey(clean)
+        groups.getOrPut(key.ifEmpty { "id" + c.streamId }) { ArrayList() }.add(Triple(c, tag, clean))
     }
     val want = when (qualityChoice) {
         "FHD" -> 3
@@ -162,7 +186,7 @@ fun combineChannelQualities(channels: List<app.embertv.data.Channel>, qualityCho
     for (copies in groups.values) {
         // Two or more without a quality are different channels with the same name: keep them all.
         if (copies.size == 1 || copies.count { it.second == null } > 1) {
-            copies.forEach { (c, t) -> out += GuideChannel(c, channelParts(c.name).first, t, 1) }
+            copies.forEach { (c, t, clean) -> out += GuideChannel(c, clean, t, 1) }
             continue
         }
         val pick = (if (want != null) copies.firstOrNull { tagRank(it.second) == want } else null)
@@ -171,14 +195,14 @@ fun combineChannelQualities(channels: List<app.embertv.data.Channel>, qualityCho
         val guide = copies.firstOrNull { it.first.streamId == pick.first.streamId && it.first.epgId.isNotBlank() }
             ?: copies.firstOrNull { it.first.epgId.isNotBlank() }
         if (guide != null) EpgAlias.set(pick.first.streamId, guide.first.streamId)
-        out += GuideChannel(pick.first, channelParts(pick.first.name).first, pick.second, copies.size)
+        out += GuideChannel(pick.first, pick.third, pick.second, copies.size)
     }
     // The very same channel listed twice would trip up the lists; show it once.
     return out.distinctBy { it.channel.streamId }
 }
 
 /** The same for every quality copy of a channel: "FHD : BBC One" and "SD : BBC ONE" both give "bbcone". */
-fun channelKey(name: String): String = channelParts(name).first.lowercase().replace(NOT_ALNUM, "")
+fun channelKey(name: String): String = plainKey(channelParts(name).first)
 
 /** Each channel once (see [combineChannelQualities]), as plain channels. */
 fun channelsOnce(channels: List<app.embertv.data.Channel>, qualityChoice: String, combine: Boolean = true): List<app.embertv.data.Channel> =

@@ -973,7 +973,9 @@ fun LivePlayerScreen(vm: AppViewModel, channelsIn: List<Channel>, startIndex: In
             val group by produceState<List<Channel>?>(null, groupId) {
                 val repo = vm.repo
                 value = if (groupId == null || repo == null) null else try {
-                    channelsOnce(vm.savedChannels(groupId)?.let { repo.resolveAll(it) } ?: repo.channels(groupId), vm.qualityChoice, vm.channelsOnce)
+                    val list = vm.savedChannels(groupId)?.let { repo.resolveAll(it) } ?: repo.channels(groupId)
+                    // Can be thousands, so not while the picture's being drawn.
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { channelsOnce(list, vm.qualityChoice, vm.channelsOnce) }
                 } catch (e: kotlinx.coroutines.CancellationException) {
                     throw e
                 } catch (e: Exception) {
