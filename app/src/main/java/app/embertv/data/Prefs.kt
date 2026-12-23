@@ -572,6 +572,20 @@ class Prefs(context: Context) {
             sp.edit().putBoolean("channels_once", value).apply()
         }
 
+    /** Reminders as notifications while the app is closed. For the whole device, not one profile. */
+    var closedAlerts: Boolean
+        get() = sp.getBoolean("closed_alerts", true)
+        set(value) {
+            sp.edit().putBoolean("closed_alerts", value).apply()
+        }
+
+    /** Whether we've asked (once) to show notifications. */
+    var askedForAlerts: Boolean
+        get() = sp.getBoolean("asked_alerts", false)
+        set(value) {
+            sp.edit().putBoolean("asked_alerts", value).apply()
+        }
+
     /** How the Movies and Series grids are sorted: provider, newest, az, rating or year. */
     var movieSort: String
         get() = sp.getString("movie_sort", "provider") ?: "provider"

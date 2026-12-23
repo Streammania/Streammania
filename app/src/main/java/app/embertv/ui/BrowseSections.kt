@@ -653,6 +653,13 @@ fun SettingsSection(vm: AppViewModel) {
                     focusKey = "set:reminders",
                 ) { showingReminders = true }
                 SettingRow(
+                    "Reminders when closed",
+                    if (!vm.closedAlerts) "Off" else if (vm.alertsWhenClosed()) "On" else "Not allowed",
+                    if (vm.closedAlerts && !vm.alertsWhenClosed()) "Notifications are turned off for Streammania on this $device"
+                    else "Shows a notification for programmes and kick-offs when Streammania isn't open",
+                    focusKey = "set:closedalerts",
+                ) { vm.toggleClosedAlerts() }
+                SettingRow(
                     "Pause & rewind live TV",
                     if (vm.timeshiftOn) "On" else "Off",
                     "Uses your provider's catch-up, on channels that have it",

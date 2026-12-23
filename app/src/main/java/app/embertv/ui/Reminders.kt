@@ -67,7 +67,11 @@ fun RemindersDialog(vm: AppViewModel, onDone: () -> Unit) {
                 .padding(if (isTv) 24.dp else 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            SheetTitle("Reminders", subtitle = if (all.isEmpty()) null else "They pop up while Streammania is open")
+            SheetTitle("Reminders", subtitle = when {
+                all.isEmpty() -> null
+                vm.alertsWhenClosed() -> "You'll be told even when Streammania is closed"
+                else -> "They pop up while Streammania is open"
+            })
             Spacer(Modifier.height(16.dp))
             if (all.isEmpty()) {
                 Text(

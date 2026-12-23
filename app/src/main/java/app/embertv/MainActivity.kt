@@ -39,7 +39,22 @@ class MainActivity : ComponentActivity() {
         if (!isTv) window.clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
         // Phones: the Screen direction setting, from the start.
         if (!isTv) requestedOrientation = app.embertv.ui.appOrientation(vm.screenDirection)
+        if (savedInstanceState == null) openedFromReminder(intent)
         setContent { EmberApp(vm, isTv) }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        openedFromReminder(intent)
+    }
+
+    /** A reminder's notification was picked: go to its channel (or game) once everything's ready. */
+    private fun openedFromReminder(intent: android.content.Intent?) {
+        val raw = intent?.getStringExtra(Alerts.EXTRA) ?: return
+        // Reopened from the recent apps list: that's not picking it again.
+        if (intent.flags and android.content.Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        vm.pendingAlert = runCatching { Alert.of(org.json.JSONObject(raw)) }.getOrNull()
+        intent.removeExtra(Alerts.EXTRA)
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
@@ -62,6 +77,8 @@ class MainActivity : ComponentActivity() {
         super.onStart()
         // Back after a while: pick up any new films and series.
         vm.appVisible = true
+        Alerts.appOnScreen = !isInPictureInPictureMode
+        if (Alerts.appOnScreen) Alerts.clearShown(this)
         vm.appResumed()
         vm.updateFilmsAndSeriesIfDue()
         if (isTv) {
@@ -73,6 +90,7 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         vm.appVisible = false
+        Alerts.appOnScreen = false
         if (isTv) {
             vm.stopTvLink()
             vm.remoteKeys = null
@@ -124,6 +142,7 @@ class MainActivity : ComponentActivity() {
     override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
         vm.inPip = isInPictureInPictureMode
+        Alerts.appOnScreen = vm.appVisible && !isInPictureInPictureMode
     }
 
     /** Google TV, Android TV and Fire TV all count as TVs; everything else gets the touch layout. */

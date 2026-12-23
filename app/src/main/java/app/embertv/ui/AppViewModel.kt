@@ -63,6 +63,8 @@ import app.embertv.data.normalizeServer
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import app.embertv.data.DetailCache
+import app.embertv.Alert
+import app.embertv.Alerts
 import app.embertv.data.WeatherNow
 import app.embertv.data.WeatherPlace
 import kotlinx.coroutines.async
@@ -619,6 +621,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             matchReminders = (matchReminders.toList().takeLast(40) + m.id).toSet()
             remindedMatches[m.id] = m
             notify("We'll ask you before ${m.home.shortName} v ${m.away.shortName} kicks off")
+            askForAlertsOnce()
         }
         prefs.matchReminders = matchReminders
     }
@@ -804,6 +807,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         accountInfo = null
         HomeCache.clear(getApplication())
         DetailCache.clear()
+        Alerts.clear(getApplication())
         resetBrowsing()
     }
 
@@ -993,6 +997,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun deleteProfile(p: Profile) {
         if (profiles.size <= 1) return
         prefs.deleteProfileData(p.id)
+        Alerts.sync(getApplication(), p.id, emptyList()) { false }
         profiles.removeAll { it.id == p.id }
         prefs.profiles = profiles.toList()
         if (profile?.id == p.id) {
@@ -2799,6 +2804,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun applyStartup() {
         if (startupApplied || repo == null || pickingProfile) return
         startupApplied = true
+        // Opened from a reminder: that decides where to go.
+        if (pendingAlert != null || openingAlert) return
         when (startOn) {
             "last" -> {
                 val last = recentChannels.firstOrNull()
@@ -3787,7 +3794,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 Reminder(channel.streamId, channel.name, channel.icon, channel.categoryId, channel.num, p.title, p.start, p.end)
             )
             reminders.sortBy { it.start }
-            notify("We'll remind you at ${formatClock(p.start)} while Streammania is open")
+            notify("We'll remind you at ${formatClock(p.start)}" + if (alertsWhenClosed()) "" else " while Streammania is open")
+            askForAlertsOnce()
         }
         prefs.reminders = reminders.toList()
     }
@@ -3799,7 +3807,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Called every few seconds: pops up the next reminder whose programme is about to start. */
     fun checkReminders(now: Long) {
-        if (repo == null || pickingProfile) return
+        // Only while someone can see them; otherwise a notification does it (see Alerts), and any
+        // still waiting pop up on coming back.
+        if (repo == null || pickingProfile || !appVisible || inPip) return
         checkKickoffs(now)
         if (dueReminder != null) return
         val expired = reminders.filter { it.end <= now }
@@ -3837,6 +3847,115 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (onNow != null && liveSport.firstOrNull { it.match.id == m.id }?.hits?.any { it.channel.streamId == onNow } == true) return
         userActivity(wake = true)
         dueKickoff = m
+    }
+
+    // ---- Reminders while the app is closed ----
+
+    /** The device-wide switch in Settings. */
+    var closedAlerts by mutableStateOf(prefs.closedAlerts)
+        private set
+
+    /** Set to have the screen ask Android to let us show notifications. */
+    var askForAlerts by mutableStateOf(false)
+
+    /** A reminder's notification that was picked, until it's been opened. */
+    var pendingAlert by mutableStateOf<Alert?>(null)
+    private var openingAlert = false
+
+    /** Whether reminders will show with the app closed: switched on, and allowed by the device. */
+    fun alertsWhenClosed(): Boolean = closedAlerts && Alerts.allowed(getApplication())
+
+    fun toggleClosedAlerts() {
+        // On but blocked by the device: ask again rather than switching off.
+        if (closedAlerts && !Alerts.allowed(getApplication())) {
+            askForAlerts = true
+            return
+        }
+        closedAlerts = !closedAlerts
+        prefs.closedAlerts = closedAlerts
+        if (closedAlerts && !Alerts.allowed(getApplication())) askForAlerts = true
+    }
+
+    private fun askForAlertsOnce() {
+        if (!closedAlerts || prefs.askedForAlerts || Alerts.allowed(getApplication())) return
+        prefs.askedForAlerts = true
+        askForAlerts = true
+    }
+
+    /** What this profile should be alerted about, or null while that isn't known yet. */
+    private fun wantedAlerts(): Pair<String, List<Alert>>? {
+        val p = profile ?: return null
+        if (repo == null || pickingProfile) return null
+        if (!closedAlerts) return p.id to emptyList()
+        val programmes = reminders.map { r ->
+            Alert(
+                p.id, r.key, r.title, "Starts at ${formatClock(r.start)} on ${channelParts(r.channelName).first}",
+                // A little before the app's own pop-up, to leave time for it to open.
+                at = r.start - 120, until = r.end,
+                streamId = r.streamId, categoryId = r.categoryId, num = r.num, channelName = r.channelName, channelIcon = r.channelIcon,
+            )
+        }
+        val nowMs = System.currentTimeMillis()
+        val games = ((if (kickoffReminders) teamMatches else emptyList()) + remindedGames())
+            .filter { it.state == MatchState.UPCOMING && it.kickoff > nowMs }
+            .distinctBy { it.id }
+            .map { m ->
+                val at = m.kickoff / 1000
+                Alert(
+                    p.id, "match:${m.id}", "${m.home.shortName} v ${m.away.shortName}", "Kick-off at ${formatClock(at)}  ·  ${m.league.name}",
+                    at = at - 300, until = at + 90 * 60,
+                    matchId = m.id, homeId = m.home.id, awayId = m.away.id,
+                )
+            }
+        return p.id to (programmes + games)
+    }
+
+    /** Keeps the device's list of alerts to come matching the reminders, fixtures and settings here. */
+    private fun keepAlertsInStep() {
+        viewModelScope.launch {
+            androidx.compose.runtime.snapshotFlow {
+                Triple(wantedAlerts(), if (kickoffReminders) followedTeams.map { it.id }.toSet() else emptySet(), matchReminders)
+            }.collect { (wanted, teams, games) ->
+                val (id, list) = wanted ?: return@collect
+                val on = closedAlerts
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    runCatching {
+                        Alerts.sync(getApplication(), id, list) { a -> on && (a.matchId in games || a.homeId in teams || a.awayId in teams) }
+                    }
+                }
+            }
+        }
+    }
+
+    /** Opened from a reminder's notification: once signed in and past the profile picker, go to it. */
+    fun openPendingAlert() {
+        val a = pendingAlert ?: return
+        val p = profile ?: return
+        if (repo == null || pickingProfile) return
+        openingAlert = true
+        pendingAlert = null
+        // Someone else's reminder, or it's past bedtime: just the app.
+        if (a.profile != p.id || bedtimeLock != null) return
+        userActivity(wake = true)
+        if (a.matchId.isEmpty()) {
+            val r = Reminder(a.streamId, a.channelName, a.channelIcon, a.categoryId, a.num, a.title, a.at + 120, a.until)
+            reminders.removeAll { it.key == r.key }
+            prefs.reminders = reminders.toList()
+            watchReminder(r)
+            return
+        }
+        kickoffsShown.add(a.matchId)
+        viewModelScope.launch {
+            // The fixtures take a moment to load.
+            repeat(40) {
+                val m = (remindedMatches.values + teamMatches + leagueFixtures + liveSport.map { it.match }).firstOrNull { it.id == a.matchId }
+                if (m != null) {
+                    watchKickoff(m)
+                    return@launch
+                }
+                kotlinx.coroutines.delay(500)
+            }
+        }
     }
 
     /** Switches to the reminder's channel, within its category so up/down still change channel. */
@@ -3949,6 +4068,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         pickingProfile = profiles.size > 1 || start.locked
         val saved = prefs.account
         if (saved != null) startSession(saved, null)
+        keepAlertsInStep()
         // Kids profiles' bedtime and daily limit, checked every minute.
         viewModelScope.launch {
             while (true) {

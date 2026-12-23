@@ -119,6 +119,10 @@ fun EmberApp(vm: AppViewModel, isTv: Boolean) {
                     }
                 }
 
+                // Opened from a reminder's notification.
+                LaunchedEffect(vm.pendingAlert, vm.repo, vm.pickingProfile, vm.profile?.id) { vm.openPendingAlert() }
+                AlertPermission(vm)
+
                 // Programme reminders
                 LaunchedEffect(Unit) {
                     while (true) {
@@ -249,6 +253,25 @@ private fun BoxScope.NoticeOverlay(vm: AppViewModel) {
                 .padding(horizontal = 22.dp, vertical = 12.dp)
         ) {
             Text(lastText[0], style = Txt.Label, color = Ember.Text)
+        }
+    }
+}
+
+/** Asks Android to let reminders show while the app is closed (Android 13 and later need asking). */
+@Composable
+private fun AlertPermission(vm: AppViewModel) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    fun blocked() = vm.notify("To get reminders while Streammania is closed, allow its notifications in your device's settings")
+    val ask = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
+    ) { if (!app.embertv.Alerts.allowed(context)) blocked() }
+    LaunchedEffect(vm.askForAlerts) {
+        if (!vm.askForAlerts) return@LaunchedEffect
+        vm.askForAlerts = false
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            runCatching { ask.launch(android.Manifest.permission.POST_NOTIFICATIONS) }.onFailure { blocked() }
+        } else {
+            blocked()
         }
     }
 }

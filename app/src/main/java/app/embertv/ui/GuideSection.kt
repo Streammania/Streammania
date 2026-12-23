@@ -872,7 +872,7 @@ internal fun ProgrammeDialog(vm: AppViewModel, focus: GuideFocus, channels: List
     val eyebrow = "${channelParts(channel.name).first}  ·  ${formatDay(p.start, now)}  ${formatClock(p.start)} – ${formatClock(p.end)}" + if (live) "  ·  LIVE" else ""
     val note = when {
         past && !catchup -> "This programme isn't available on catch-up."
-        !past && !live && reminded -> "You'll get a reminder when it starts, as long as Streammania is open."
+        !past && !live && reminded -> if (vm.alertsWhenClosed()) "You'll get a reminder when it starts." else "You'll get a reminder when it starts, as long as Streammania is open."
         else -> null
     }
     Dialog(onDismissRequest = onDismiss) {
