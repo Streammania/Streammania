@@ -49,6 +49,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import kotlinx.coroutines.launch
@@ -244,9 +245,11 @@ private fun minutesLeft(e: HistoryEntry): String? {
 fun ContinueCard(entry: HistoryEntry, width: Dp, onClick: () -> Unit, onLongClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val ambient = LocalAmbientArt.current
+    val vm = LocalAppVm.current
+    val anchor = remember { HoldAnchor() }
     Column(Modifier.width(width)) {
         FocusBox(
-            modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f),
+            modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f).onGloballyPositioned { anchor.at = it },
             focusKey = "continue:${entry.key}",
             focusedScale = 1.07f,
             onFocusChange = {
@@ -254,7 +257,10 @@ fun ContinueCard(entry: HistoryEntry, width: Dp, onClick: () -> Unit, onLongClic
                 ambient?.invoke(if (it) entry.image.ifBlank { entry.seriesCover } else null)
             },
             onClick = onClick,
-            onLongClick = onLongClick,
+            onLongClick = {
+                vm.holdFrom = anchor.bounds()
+                onLongClick()
+            },
         ) {
             Placeholder(entry.title, Modifier.fillMaxSize())
             NetImage(entry.image.ifBlank { entry.seriesCover }, Modifier.fillMaxSize())
@@ -272,16 +278,7 @@ fun ContinueCard(entry: HistoryEntry, width: Dp, onClick: () -> Unit, onLongClic
                 ProgressBar(entry.progress, Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(10.dp))
             } else {
                 // Queued after the last episode finished.
-                Box(
-                    Modifier
-                        .align(Alignment.BottomStart)
-                        .padding(10.dp)
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(Color(0xE6FFFFFF))
-                        .padding(horizontal = 7.dp, vertical = 2.dp)
-                ) {
-                    Text("NEXT EPISODE", style = Txt.Caption.copy(fontSize = 11.tsp, fontWeight = FontWeight.Bold), color = Color.Black)
-                }
+                WhiteTag("NEXT EPISODE", Modifier.align(Alignment.BottomStart).padding(10.dp))
             }
         }
         Spacer(Modifier.height(10.dp))
@@ -310,8 +307,14 @@ private fun LazyListScope.homeRows(
     continueWidth: Dp,
     gap: Dp,
     failed: String? = null,
+    /** How many channels the clock banner has room for. */
+    bannerChannels: Int,
     onArrange: () -> Unit,
 ) {
+    // Channels already on the page, as each row is added: Your Channels and Recently Watched leave out
+    // any that the banner or the other row above has.
+    val channelsAbove = HashSet(bannerChannelIds(vm, bannerChannels))
+    val order = vm.homeRowOrder().filter { it !in vm.homeHidden }
     val rowPadding = PaddingValues(horizontal = edge, vertical = 12.dp)
     // A provider row that's still on its way: a soft placeholder in its place, same size as the row.
     fun placeholder(key: String) {
@@ -365,7 +368,7 @@ private fun LazyListScope.homeRows(
                 HomeRow("Continue Watching", edge) {
                     LazyRow(contentPadding = rowPadding, horizontalArrangement = Arrangement.spacedBy(gap)) {
                         items(history, key = { it.key }) { e ->
-                            ContinueCard(e, continueWidth, onClick = { vm.resume(e) }, onLongClick = { vm.removeHistory(e.key) })
+                            ContinueCard(e, continueWidth, onClick = { vm.resume(e) }, onLongClick = { vm.holdHistory(e, history.map { "continue:${it.key}" }) })
                         }
                     }
                 }
@@ -397,7 +400,7 @@ private fun LazyListScope.homeRows(
                                     watched = vm.movieWatched(m),
                                     opens = Screen.MovieDetail(m),
                                     onClick = { vm.push(Screen.MovieDetail(m)) },
-                                    onLongClick = { vm.toggleFavourite(vm.favouriteOf(m)) },
+                                    onLongClick = { vm.holdMovie(m, "home:trending:${m.streamId}") },
                                 )
                             }
                         }
@@ -408,19 +411,27 @@ private fun LazyListScope.homeRows(
     }
     rows["recent-channels"] = {
         val recent = vm.recentChannels.map { it.toChannel() }
-        if (recent.isNotEmpty()) {
+        val shown = recent.filter { it.streamId !in channelsAbove }
+        channelsAbove += shown.map { it.streamId }
+        // Made a favourite, it moves to Your Channels when that's above.
+        val favsAbove = "fav-channels" in order && order.indexOf("fav-channels") < order.indexOf("recent-channels")
+        if (shown.isNotEmpty()) {
             item(key = "row-recent") {
                 HomeRow("Recently Watched", edge) {
                     LazyRow(contentPadding = rowPadding, horizontalArrangement = Arrangement.spacedBy(gap)) {
-                        itemsIndexed(recent, key = { _, c -> c.streamId }) { i, c ->
+                        items(shown, key = { it.streamId }) { c ->
+                            // Up and down still go through all of them.
+                            val watch = { vm.push(Screen.PlayLive(recent, recent.indexOf(c).coerceAtLeast(0))) }
                             ChannelCard(
                                 name = c.name,
                                 logo = c.icon,
                                 repo = vm.repo,
                                 streamId = c.streamId,
                                 focusKey = "home:recent:${c.streamId}",
-                                onClick = { vm.push(Screen.PlayLive(recent, i)) },
-                                onLongClick = { vm.toggleFavourite(vm.favouriteOf(c)) },
+                                onClick = watch,
+                                onLongClick = {
+                                    vm.holdChannel(c, "home:recent:${c.streamId}", shown.map { "home:recent:${it.streamId}" }, leavesWhenAdded = favsAbove, watch = watch)
+                                },
                             )
                         }
                     }
@@ -443,19 +454,24 @@ private fun LazyListScope.homeRows(
     }
     rows["fav-channels"] = {
         val favChannels = vm.favourites.filter { it.type == ContentType.LIVE }.map { it.toChannel() }
-        if (favChannels.isNotEmpty()) {
+        val shown = favChannels.filter { it.streamId !in channelsAbove }
+        channelsAbove += shown.map { it.streamId }
+        if (shown.isNotEmpty()) {
             item(key = "row-favchannels") {
                 HomeRow("Your Channels", edge) {
                     LazyRow(contentPadding = rowPadding, horizontalArrangement = Arrangement.spacedBy(gap)) {
-                        itemsIndexed(favChannels, key = { _, c -> c.streamId }) { i, c ->
+                        items(shown, key = { it.streamId }) { c ->
+                            val watch = { vm.push(Screen.PlayLive(favChannels, favChannels.indexOf(c).coerceAtLeast(0))) }
                             ChannelCard(
                                 name = c.name,
                                 logo = c.icon,
                                 repo = vm.repo,
                                 streamId = c.streamId,
                                 focusKey = "home:fav:${c.streamId}",
-                                onClick = { vm.push(Screen.PlayLive(favChannels, i)) },
-                                onLongClick = { vm.toggleFavourite(vm.favouriteOf(c)) },
+                                onClick = watch,
+                                onLongClick = {
+                                    vm.holdChannel(c, "home:fav:${c.streamId}", shown.map { "home:fav:${it.streamId}" }, leavesWhenRemoved = true, watch = watch)
+                                },
                             )
                         }
                     }
@@ -477,12 +493,19 @@ private fun LazyListScope.homeRows(
                                 focusKey = "home:$rowId:${f.key}",
                                 modifier = Modifier.width(posterWidth),
                                 favourite = true,
+                                // Says why it's at the front; gone once you've opened the show.
+                                tag = if (type == ContentType.SERIES && f.id in vm.freshSeries) "NEW EPISODE" else null,
                                 opens = if (f.type == ContentType.MOVIE) Screen.MovieDetail(f.toMovie()) else Screen.SeriesDetail(f.toSeries()),
                                 onClick = {
                                     if (f.type == ContentType.MOVIE) vm.push(Screen.MovieDetail(f.toMovie()))
                                     else vm.push(Screen.SeriesDetail(f.toSeries()))
                                 },
-                                onLongClick = { vm.toggleFavourite(f) },
+                                onLongClick = {
+                                    val keys = myList.map { "home:$rowId:${it.key}" }
+                                    val key = "home:$rowId:${f.key}"
+                                    if (f.type == ContentType.MOVIE) vm.holdMovie(f.toMovie(), key, keys, mine = true)
+                                    else vm.holdSeries(f.toSeries(), key, keys, mine = true)
+                                },
                             )
                         }
                     }
@@ -507,7 +530,9 @@ private fun LazyListScope.homeRows(
                                     streamId = c.streamId,
                                     focusKey = "home:live:${c.streamId}",
                                     onClick = { vm.push(Screen.PlayLive(live.second, i)) },
-                                    onLongClick = { vm.toggleFavourite(vm.favouriteOf(c)) },
+                                    onLongClick = {
+                                        vm.holdChannel(c, "home:live:${c.streamId}", emptyList()) { vm.push(Screen.PlayLive(live.second, i)) }
+                                    },
                                 )
                             }
                         }
@@ -539,7 +564,7 @@ private fun LazyListScope.homeRows(
                                     watched = vm.movieWatched(m),
                                     opens = Screen.MovieDetail(m),
                                     onClick = { vm.push(Screen.MovieDetail(m)) },
-                                    onLongClick = { vm.toggleFavourite(vm.favouriteOf(m)) },
+                                    onLongClick = { vm.holdMovie(m, "home:m:${cat.id}:${m.streamId}") },
                                 )
                             }
                             // The rest of this category, in Movies.
@@ -570,7 +595,7 @@ private fun LazyListScope.homeRows(
                                     favourite = vm.favKeys.contains(favouriteKey(ContentType.SERIES, s.seriesId)),
                                     opens = Screen.SeriesDetail(s),
                                     onClick = { vm.push(Screen.SeriesDetail(s)) },
-                                    onLongClick = { vm.toggleFavourite(vm.favouriteOf(s)) },
+                                    onLongClick = { vm.holdSeries(s, "home:s:${cat.id}:${s.seriesId}") },
                                 )
                             }
                             item(key = "see-all") {
@@ -600,8 +625,9 @@ private fun LazyListScope.homeRows(
                                 favourite = vm.favKeys.contains(favouriteKey(ContentType.SERIES, s.seriesId)),
                                 opens = Screen.SeriesDetail(s),
                                 onClick = { vm.push(Screen.SeriesDetail(s)) },
-                                // Hold to clear it from this row.
-                                onLongClick = { vm.noteSeriesSeen(s.seriesId) },
+                                onLongClick = {
+                                    vm.holdSeries(s, "home:newep:${s.seriesId}", fresh.map { "home:newep:${it.seriesId}" }, fresh = true)
+                                },
                             )
                         }
                     }
@@ -629,7 +655,7 @@ private fun LazyListScope.homeRows(
                                     watched = vm.movieWatched(item),
                                     opens = Screen.MovieDetail(item),
                                     onClick = { vm.push(Screen.MovieDetail(item)) },
-                                    onLongClick = { vm.toggleFavourite(vm.favouriteOf(item)) },
+                                    onLongClick = { vm.holdMovie(item, "home:because:m${item.streamId}") },
                                 )
                                 is Series -> PosterCard(
                                     title = item.name,
@@ -640,7 +666,7 @@ private fun LazyListScope.homeRows(
                                     favourite = vm.favKeys.contains(favouriteKey(ContentType.SERIES, item.seriesId)),
                                     opens = Screen.SeriesDetail(item),
                                     onClick = { vm.push(Screen.SeriesDetail(item)) },
-                                    onLongClick = { vm.toggleFavourite(vm.favouriteOf(item)) },
+                                    onLongClick = { vm.holdSeries(item, "home:because:s${item.seriesId}") },
                                 )
                             }
                         }
@@ -649,8 +675,7 @@ private fun LazyListScope.homeRows(
             }
         }
     }
-    val hidden = vm.homeHidden
-    for (id in vm.homeRowOrder()) if (id !in hidden) rows[id]?.invoke()
+    for (id in order) rows[id]?.invoke()
     item(key = "arrange") {
         Box(Modifier.fillMaxWidth().padding(top = 28.dp), contentAlignment = Alignment.Center) {
             GlassButton("Arrange Home", EmberIcons.ChannelList, onClick = onArrange)
@@ -735,6 +760,7 @@ fun HomeSection(vm: AppViewModel) {
     val feedState by rememberHomeFeed(vm, repo)
     var arranging by remember { mutableStateOf(false) }
     if (arranging) ArrangeHomeDialog(vm) { arranging = false }
+    HoldMenuDialog(vm)
     // Apple TV style: the top bar tucks away once you're browsing the rows below the banner.
     val homeList = vm.home.list("tv")
     // Even a little way down counts: the menu floats over the banner, so it steps aside as soon as
@@ -755,6 +781,13 @@ fun HomeSection(vm: AppViewModel) {
         is LoadResult.Err -> HomeFeed.NONE
     }
     val entry = LocalHomeEntry.current
+    // The last tile left its row, and the row went with it: the highlight goes to what's on screen.
+    val emptiedBefore = remember { vm.homeRowEmptied }
+    LaunchedEffect(vm.homeRowEmptied) {
+        if (vm.homeRowEmptied == emptiedBefore) return@LaunchedEffect
+        delay(150)
+        entry?.enter()
+    }
     val sideways = androidx.compose.foundation.gestures.LocalBringIntoViewSpec.current
     val scrolling = remember(homeList, sideways) { HomeScrollSpec(homeList, sideways) }
     androidx.compose.runtime.CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides scrolling) {
@@ -767,7 +800,7 @@ fun HomeSection(vm: AppViewModel) {
         ) {
             // The banner the profile chose: clock and weather, your teams, the holiday, or none.
             item(key = "banner") { TvTopBanner(vm, repo) }
-            homeRows(vm, feed, edge = 48.dp, posterWidth = 132.dp, continueWidth = 300.dp, gap = 22.dp, failed = (f as? LoadResult.Err)?.message) { arranging = true }
+            homeRows(vm, feed, edge = 48.dp, posterWidth = 132.dp, continueWidth = 300.dp, gap = 22.dp, failed = (f as? LoadResult.Err)?.message, bannerChannels = 4) { arranging = true }
         }
     }
 }
@@ -814,6 +847,7 @@ fun PhoneHomeTab(vm: AppViewModel) {
     val pad = LocalContentPadding.current
     var arranging by remember { mutableStateOf(false) }
     if (arranging) ArrangeHomeDialog(vm) { arranging = false }
+    HoldMenuDialog(vm)
     val f = feedState
     val feed = when (f) {
         is LoadResult.Ok -> f.value
@@ -827,7 +861,7 @@ fun PhoneHomeTab(vm: AppViewModel) {
     ) {
         item(key = "banner") { PhoneTopBanner(vm, repo) }
         // Apple TV app sizes: big wide cards for Continue Watching, roomy posters, 20dp margins.
-        homeRows(vm, feed, edge = 20.dp, posterWidth = 118.dp, continueWidth = 270.dp, gap = 12.dp, failed = (f as? LoadResult.Err)?.message) { arranging = true }
+        homeRows(vm, feed, edge = 20.dp, posterWidth = 118.dp, continueWidth = 270.dp, gap = 12.dp, failed = (f as? LoadResult.Err)?.message, bannerChannels = 6) { arranging = true }
     }
 }
 

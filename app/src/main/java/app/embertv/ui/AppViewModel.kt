@@ -262,6 +262,61 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         prefs.watched = next
     }
 
+    /** Continue Watching's menu: finished with it, so the next episode takes its place. */
+    fun markEntryWatched(e: HistoryEntry) {
+        val series = e.type == ContentType.SERIES
+        prefs.savePosition(e.key, 0L, e.durationMs)
+        if (series) prefs.setLastEpisode(e.seriesId, e.id)
+        markFinished(
+            VodItem(
+                key = e.key,
+                title = e.title,
+                subtitle = e.subtitle,
+                url = "",
+                seriesId = if (series) e.seriesId else null,
+                episodeId = if (series) e.id else null,
+                contentId = e.id,
+                image = e.image,
+                seriesCover = e.seriesCover,
+                ext = e.ext,
+            )
+        )
+        notify("Marked as watched")
+    }
+
+    /** Marks a movie watched or not, in all its qualities. */
+    fun setMovieWatched(m: Movie, on: Boolean) {
+        val keys = (versionsOf(m).map { it.streamId } + m.streamId).distinct().map { "movie:$it" }
+        if (on) {
+            markWatched("movie:${m.streamId}")
+            for (k in keys) {
+                prefs.savePosition(k, 0L, 0L)
+                if (history.any { it.key == k }) prefs.noteFinished(k)
+                removeHistory(k, notifyUser = false)
+            }
+        } else {
+            watchedKeys = watchedKeys - keys.toSet()
+            prefs.watched = watchedKeys
+        }
+        notify(if (on) "Marked as watched" else "Marked as not watched")
+    }
+
+    /** The menu open over Home after holding OK on a tile, and where that tile is. */
+    var holdMenu by mutableStateOf<HoldMenu?>(null)
+    var holdFrom: androidx.compose.ui.geometry.Rect? = null
+    /** Goes up when a Home row's last tile is taken away, so the highlight can be put somewhere. */
+    var homeRowEmptied by mutableStateOf(0)
+
+    /** Series in My Series with an episode added since you last opened them. */
+    var freshSeries by mutableStateOf<Set<Int>>(emptySet())
+        private set
+
+    private fun openedSeries(ids: Collection<Int>) {
+        if (ids.none { it in freshSeries }) return
+        freshSeries = freshSeries - ids.toSet()
+        prefs.freshSeries = freshSeries
+    }
+
     /** Called when a film or episode plays to its end. */
     fun markFinished(item: VodItem) {
         if (item.key.startsWith(CATCHUP_PREFIX)) return
@@ -855,6 +910,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         audioLanguage = prefs.audioLanguage
         subtitleMode = prefs.subtitleMode
         seriesSeen = prefs.seriesSeen
+        freshSeries = prefs.freshSeries
+        holdMenu = null
         lastWatched = prefs.lastWatched
         // My List was one row before films and series had a row each.
         homeOrder = splitMyList(prefs.homeOrder)
@@ -2130,15 +2187,23 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val known = prefs.favSeriesUpdated
         val now = HashMap<Int, Long>()
         val newer = ArrayList<Pair<Favourite, Long>>()
+        val fresh = HashSet<Int>()
         for (f in mine) {
             val s = byId[f.id] ?: continue
             val updated = (listOf(s) + s.versions).maxOf { it.updated }
             now[f.id] = updated
             val before = known[f.id]
             // The first time, all of them, so the row starts off in order.
+            if (before != null && updated > before) fresh += f.id
             if (!prefs.favSeriesSorted || (before != null && updated > before)) newer += f to updated
         }
         prefs.favSeriesUpdated = now
+        // Tagged on the row until they're opened. Any that have left My Series are forgotten.
+        val tagged = (freshSeries + fresh).intersect(mine.map { it.id }.toSet())
+        if (tagged != freshSeries) {
+            freshSeries = tagged
+            prefs.freshSeries = tagged
+        }
         if (now.isNotEmpty()) prefs.favSeriesSorted = true
         if (newer.isEmpty()) return
         val moved = newer.sortedByDescending { it.second }.map { it.first }
@@ -2548,6 +2613,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun push(screen: Screen) {
+        if (screen is Screen.SeriesDetail) openedSeries(screen.series.versions.map { it.seriesId } + screen.series.seriesId)
         // A channel that comes in several qualities: with Quality to play set to "Ask each time",
         // ask which one before it opens, like films.
         if (screen is Screen.PlayLive && qualityChoice == "ask" && channelsOnce) {
@@ -3212,7 +3278,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (sid != null && eid != null) prefs.setLastEpisode(sid, eid)
         updateHistory(item, positionMs, durationMs)
         // For New Episodes and Because You Watched on Home.
-        if (sid != null) noteSeriesSeen(sid)
+        if (sid != null) {
+            noteSeriesSeen(sid)
+            openedSeries(listOf(sid))
+        }
         val watched = if (sid != null) "s:$sid" else if (item.contentId > 0) "m:${item.contentId}" else null
         if (watched != null && watched != lastWatched) {
             lastWatched = watched

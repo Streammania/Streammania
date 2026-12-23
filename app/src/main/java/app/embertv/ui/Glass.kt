@@ -191,7 +191,7 @@ fun DialogSoftOpen() {
  * TVs: the screen dims almost to black, as on Apple TV. Phones (Android 12+): it blurs.
  */
 @Composable
-fun DialogBackdropBlur() {
+fun DialogBackdropBlur(dim: Float = 0.93f) {
     val isTv = LocalIsTv.current
     val view = LocalView.current
     SideEffect {
@@ -201,7 +201,7 @@ fun DialogBackdropBlur() {
         if (!isTv && !blurSupported) return@SideEffect
         if (isTv) {
             window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-            window.setDimAmount(0.93f)
+            window.setDimAmount(dim)
             return@SideEffect
         }
         window.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)

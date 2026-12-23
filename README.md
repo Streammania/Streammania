@@ -75,7 +75,8 @@ Then open Streammania and sign in with your provider's server address, username 
 | Where | Button | What it does |
 |---|---|---|
 | Anywhere | OK | Select |
-| Anywhere | Hold OK | Add to or remove from favourites |
+| Home | Hold OK on a tile | A small menu: watch, open, mark as watched, add or remove |
+| Elsewhere | Hold OK | Add to or remove from favourites |
 | Anywhere | Back | Up to the menu, then out of the app |
 | Live TV | ▲ ▼ or CH+ / CH− | Change channel |
 | Live TV | OK | Controls |
@@ -89,7 +90,7 @@ Then open Streammania and sign in with your provider's server address, username 
 | Movies and episodes | ◀ ▶ | Skip back or forward |
 | Movies and episodes | ▼ | Options, such as sound and subtitles |
 
-On a phone, swipe up or down on live TV to change channel, tap for the controls, double-tap the sides to skip, and press and hold anything to favourite it.
+On a phone, swipe up or down on live TV to change channel, tap for the controls, double-tap the sides to skip, and press and hold anything to favourite it (on Home, for a small menu).
 
 ## If something won't play
 

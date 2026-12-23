@@ -526,6 +526,13 @@ class Prefs(context: Context) {
             sp.edit().putBoolean(pk("fav_series_sorted"), value).apply()
         }
 
+    /** Series in My Series with an episode added since they were last opened: tagged on Home. */
+    var freshSeries: Set<Int>
+        get() = sp.getStringSet(pk("fresh_series"), null).orEmpty().mapNotNull { it.toIntOrNull() }.toSet()
+        set(value) {
+            sp.edit().putStringSet(pk("fresh_series"), value.map { it.toString() }.toSet()).apply()
+        }
+
     /** When each series in My Series last had a new episode (provider's time, seconds), so a new one moves it to the front. */
     var favSeriesUpdated: Map<Int, Long>
         get() {

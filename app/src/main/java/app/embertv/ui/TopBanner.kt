@@ -224,6 +224,16 @@ private fun bannerKinds(vm: AppViewModel): List<BannerKind> {
 fun bannerResumeKey(vm: AppViewModel): String? =
     if (BannerKind.RESUME in bannerKinds(vm)) resumeEntry(vm, recentOnly = false)?.key else null
 
+/**
+ * The channels the clock banner is showing, so the channel rows can leave them out. Only while the
+ * clock is all there is: when banners take turns, its channels aren't always on the page.
+ */
+fun bannerChannelIds(vm: AppViewModel, count: Int): Set<Int> {
+    if (bannerKinds(vm) != listOf(BannerKind.CLOCK)) return emptySet()
+    val favs = vm.favourites.filter { it.type == ContentType.LIVE }
+    return favs.ifEmpty { vm.recentChannels.toList() }.take(count).map { it.id }.toSet()
+}
+
 /** The games the teams banner is showing, so the Sport row can leave them out. */
 fun bannerMatchIds(vm: AppViewModel): Set<String> =
     if (BannerKind.TEAMS in bannerKinds(vm)) bannerTeams(vm, soonOnly = vm.bannerMode == BannerModes.AUTO).mapNotNull { teamMatch(vm, it)?.id }.toSet()
@@ -1401,7 +1411,7 @@ private fun timeLeft(e: app.embertv.data.HistoryEntry): String? {
     return leftLabel(mins)
 }
 
-private fun openDetails(vm: AppViewModel, e: app.embertv.data.HistoryEntry) {
+internal fun openDetails(vm: AppViewModel, e: app.embertv.data.HistoryEntry) {
     if (e.type == ContentType.MOVIE) {
         vm.push(Screen.MovieDetail(Movie(e.id, e.title, e.seriesCover, "", "", e.ext.ifBlank { "mp4" }, 0L)))
     } else {

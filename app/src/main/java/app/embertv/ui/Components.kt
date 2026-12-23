@@ -413,6 +413,8 @@ fun PosterCard(
     favourite: Boolean = false,
     /** Shown on the poster's corner, e.g. "4K · FHD". */
     badge: String? = null,
+    /** A white tag along the bottom, like "NEW EPISODE". */
+    tag: String? = null,
     /** A tick in the corner for films already watched. */
     watched: Boolean = false,
     onFocused: (() -> Unit)? = null,
@@ -451,12 +453,18 @@ fun PosterCard(
                 }
                 onClick()
             },
-            onLongClick = onLongClick,
+            onLongClick = onLongClick?.let { hold ->
+                {
+                    vm.holdFrom = where[0]?.takeIf { it.isAttached }?.boundsInRoot()
+                    hold()
+                }
+            },
         ) {
             Placeholder(title, Modifier.fillMaxSize())
             NetImage(image, Modifier.fillMaxSize())
             if (favourite) FavBadge(Modifier.align(Alignment.TopEnd).padding(8.dp))
-            if (badge != null) PosterBadge(badge, Modifier.align(Alignment.BottomStart).padding(6.dp))
+            if (tag != null) WhiteTag(tag, Modifier.align(Alignment.BottomStart).padding(8.dp))
+            else if (badge != null) PosterBadge(badge, Modifier.align(Alignment.BottomStart).padding(6.dp))
             if (watched) WatchedTick(Modifier.align(Alignment.TopStart).padding(7.dp))
         }
         Spacer(Modifier.height(12.dp))
@@ -497,16 +505,23 @@ fun ChannelCard(
     onLongClick: (() -> Unit)? = null,
 ) {
     var focused by remember { mutableStateOf(false) }
+    val vm = LocalAppVm.current
+    val anchor = remember { HoldAnchor() }
     val now = LocalNow.current
     val onNow = if (repo != null && streamId > 0) rememberProgrammes(repo, streamId)?.firstOrNull { it.isLive(now) } else null
     Column(modifier.width(210.dp)) {
         FocusBox(
-            modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f),
+            modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f).onGloballyPositioned { anchor.at = it },
             focusKey = focusKey,
             focusedScale = 1.08f,
             onFocusChange = { focused = it },
             onClick = onClick,
-            onLongClick = onLongClick,
+            onLongClick = onLongClick?.let { hold ->
+                {
+                    vm.holdFrom = anchor.bounds()
+                    hold()
+                }
+            },
         ) {
             Box(Modifier.fillMaxSize().padding(22.dp), contentAlignment = Alignment.Center) {
                 if (logo.isBlank()) {
@@ -539,6 +554,14 @@ fun ChannelCard(
                 Spacer(Modifier.height(7.dp))
             }
         }
+    }
+}
+
+/** Something new, in Apple's white tag: "NEXT EPISODE", "NEW EPISODE". */
+@Composable
+fun WhiteTag(text: String, modifier: Modifier = Modifier) {
+    Box(modifier.clip(RoundedCornerShape(6.dp)).background(Color(0xE6FFFFFF)).padding(horizontal = 7.dp, vertical = 2.dp)) {
+        Text(text, style = Txt.Caption.copy(fontSize = 11.tsp, fontWeight = FontWeight.Bold), color = Color.Black, maxLines = 1)
     }
 }
 
