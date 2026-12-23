@@ -623,6 +623,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         prefs.matchReminders = matchReminders
     }
 
+    /** The upcoming games you asked to be reminded about, as far as we have their details. */
+    fun remindedGames(): List<Match> {
+        if (matchReminders.isEmpty()) return emptyList()
+        return (remindedMatches.values + teamMatches + leagueFixtures + liveSport.map { it.match })
+            .filter { it.id in matchReminders && it.state == MatchState.UPCOMING && it.kickoff > System.currentTimeMillis() }
+            .distinctBy { it.id }
+    }
+
     /** Whether the kick-off card is for a game you asked about, rather than one of your teams. */
     fun isFollowedMatch(m: Match): Boolean {
         val ids = followedTeams.map { it.id }.toSet()
@@ -3784,6 +3792,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         prefs.reminders = reminders.toList()
     }
 
+    fun removeReminder(r: Reminder) {
+        if (reminders.removeAll { it.key == r.key }) notify("Reminder removed")
+        prefs.reminders = reminders.toList()
+    }
+
     /** Called every few seconds: pops up the next reminder whose programme is about to start. */
     fun checkReminders(now: Long) {
         if (repo == null || pickingProfile) return
@@ -3972,6 +3985,7 @@ val HOME_ROWS = listOf(
     "sport" to "Sport (live games and your teams)",
     "continue" to "Continue Watching",
     "coming-up" to "Coming Up on Your Channels",
+    "reminders" to "Your Reminders",
     "new-episodes" to "New Episodes",
     "recently-added" to "Trending Now",
     "because" to "Because You Watched",

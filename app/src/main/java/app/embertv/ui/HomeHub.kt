@@ -437,6 +437,10 @@ private fun LazyListScope.homeRows(
             item(key = "row-coming-up") { ComingUpRow(vm, repo, source, edge, rowPadding, gap, continueWidth) }
         }
     }
+    rows["reminders"] = {
+        // Only while there are some set.
+        if (vm.reminders.isNotEmpty()) item(key = "row-reminders") { RemindersRow(vm, edge, rowPadding, gap, continueWidth) }
+    }
     rows["fav-channels"] = {
         val favChannels = vm.favourites.filter { it.type == ContentType.LIVE }.map { it.toChannel() }
         if (favChannels.isNotEmpty()) {
@@ -1164,6 +1168,33 @@ private fun ComingUpRow(
     }
 }
 
+/** Programmes you've asked to be reminded about, soonest first. OK opens one, to cancel it or go to its channel. */
+@Composable
+private fun RemindersRow(vm: AppViewModel, edge: Dp, rowPadding: PaddingValues, gap: Dp, cardWidth: Dp) {
+    val now = LocalNow.current
+    var picked by remember { mutableStateOf<app.embertv.data.Reminder?>(null) }
+    val list = vm.reminders.filter { it.end > now }
+    if (list.isEmpty()) return
+    HomeRow("Your Reminders", edge) {
+        LazyRow(contentPadding = rowPadding, horizontalArrangement = Arrangement.spacedBy(gap)) {
+            items(list, key = { it.key }) { r ->
+                val soon = r.start - now <= 5 * 60
+                ComingUpCard(
+                    channel = r.toChannel(),
+                    programme = app.embertv.data.Programme(r.title, "", r.start, r.end),
+                    now = now,
+                    reminded = true,
+                    width = cardWidth,
+                    keyPrefix = "home:reminder",
+                    onClick = { if (soon) vm.watchReminder(r) else picked = r },
+                    onLongClick = { vm.watchReminder(r) },
+                )
+            }
+        }
+    }
+    picked?.let { r -> ProgrammeReminderSheet(vm, r) { picked = null } }
+}
+
 @Composable
 private fun ComingUpCard(
     channel: Channel,
@@ -1171,13 +1202,14 @@ private fun ComingUpCard(
     now: Long,
     reminded: Boolean,
     width: Dp,
+    keyPrefix: String = "home:coming",
     onClick: () -> Unit,
     onLongClick: () -> Unit,
 ) {
     val soon = programme.start - now <= 5 * 60
     FocusBox(
         modifier = Modifier.width(width).height(150.dp),
-        focusKey = "home:coming:${channel.streamId}:${programme.start}",
+        focusKey = "$keyPrefix:${channel.streamId}:${programme.start}",
         shape = RoundedCornerShape(18.dp),
         focusedScale = 1.06f,
         color = Ember.Card,
@@ -1220,7 +1252,12 @@ private fun ComingUpCard(
                         Spacer(Modifier.width(5.dp))
                     }
                     Text(
-                        if (soon) "Starting now" else "in ${untilLabel(programme.start - now)}",
+                        when {
+                            soon -> "Starting now"
+                            // Hours away: which day says more than how long.
+                            programme.start - now > 12 * 3600 -> formatDay(programme.start, now)
+                            else -> "in ${untilLabel(programme.start - now)}"
+                        },
                         style = Txt.Caption.copy(fontWeight = FontWeight.SemiBold),
                         color = if (soon) (if (focused) Color.Black else Ember.Live) else dim,
                     )

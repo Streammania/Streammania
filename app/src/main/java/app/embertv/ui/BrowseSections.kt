@@ -110,6 +110,10 @@ private fun ChannelShelf(vm: AppViewModel, title: String, found: List<Channel>, 
                 ChannelCard(
                     name = c.name,
                     logo = c.icon,
+                    // On the Favourites tab, what's on now too, as on Home. (Not in search results:
+                    // the search is already busy asking the provider for listings.)
+                    repo = if (keyPrefix == "fav") vm.repo else null,
+                    streamId = c.streamId,
                     focusKey = "$keyPrefix:ch:${c.streamId}",
                     onClick = { vm.push(Screen.PlayLive(channels, index)) },
                     onLongClick = { vm.toggleFavourite(vm.favouriteOf(c)) },
@@ -460,6 +464,7 @@ fun SettingsSection(vm: AppViewModel) {
     var confirmSignOut by remember { mutableStateOf(false) }
     var managingCategories by remember { mutableStateOf(false) }
     var managingChannels by remember { mutableStateOf(false) }
+    var showingReminders by remember { mutableStateOf(false) }
     var pickingLeagues by remember { mutableStateOf(false) }
     var arrangingHome by remember { mutableStateOf(false) }
     var pickingBackdrop by remember { mutableStateOf(false) }
@@ -640,6 +645,13 @@ fun SettingsSection(vm: AppViewModel) {
                         focusKey = "set:categories",
                     ) { managingCategories = true }
                 }
+                val reminderTotal = reminderCount(vm, LocalNow.current)
+                SettingRow(
+                    "Reminders",
+                    if (reminderTotal == 0) "None" else "$reminderTotal set",
+                    "See what you've asked to be reminded about, or cancel one",
+                    focusKey = "set:reminders",
+                ) { showingReminders = true }
                 SettingRow(
                     "Pause & rewind live TV",
                     if (vm.timeshiftOn) "On" else "Off",
@@ -914,6 +926,7 @@ fun SettingsSection(vm: AppViewModel) {
     if (arrangingHome) {
         ArrangeHomeDialog(vm) { arrangingHome = false }
     }
+    if (showingReminders) RemindersDialog(vm) { showingReminders = false }
     if (managingChannels) {
         ChannelManager(vm) { managingChannels = false }
     }
