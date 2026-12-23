@@ -4,8 +4,6 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.material3.Icon
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.graphicsLayer
@@ -36,6 +34,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.focusable
@@ -186,6 +185,17 @@ private val ControlBg = Color(0x47000000)
 
 /** What's actually on screen: picture height and the measured frame rate. */
 private data class VideoStats(val width: Int, val height: Int, val fps: Float?, val declared: Boolean = false, val range: String = "") {
+    /** The simple version, as small badges over the picture. */
+    val badges: List<String>
+        get() = listOfNotNull(
+            when {
+                height >= 2000 || width >= 3800 -> "4K"
+                height >= 700 || width >= 1270 -> "HD"
+                else -> null
+            },
+            "HDR".takeIf { range == "HDR10" || range == "HLG" },
+        )
+    /** The full details, for the ••• menu. */
     val label: String
         get() {
             val res = when {
@@ -1044,25 +1054,28 @@ fun LivePlayerScreen(vm: AppViewModel, channelsIn: List<Channel>, startIndex: In
                 .fillMaxWidth()
                 .background(
                     Brush.verticalGradient(
+                        // Deep enough behind the words and buttons that writing in the picture
+                        // (an advert's small print) doesn't show through.
                         0f to Color.Transparent,
-                        0.35f to Color(0x8C000000),
-                        1f to Color(0xF2000000),
+                        0.3f to Color(0x99000000),
+                        0.62f to Color(0xE0000000),
+                        1f to Color(0xF7000000),
                     ),
                     alpha = shade,
                 )
         ) {
             if (paused && !listOpen) {
                 TimeshiftPanel(
+                    vm = vm,
+                    channel = channel,
+                    stats = videoStats,
+                    controls = isTv && controlsOpen,
                     behindMs = behind,
                     // The bar covers the last half hour, or further when rewound further.
                     keptMs = maxOf(30 * 60_000L, behind + 5 * 60_000L),
                     canRewind = canRewind,
                     isTv = isTv,
-                    onBack = { seekBy(-10_000) },
-                    onPlay = { togglePause() },
-                    onForward = { seekBy(30_000) },
                     onLive = { goLive() },
-                    modifier = Modifier,
                 )
             } else {
                 AnimatedVisibility(
@@ -1074,11 +1087,10 @@ fun LivePlayerScreen(vm: AppViewModel, channelsIn: List<Channel>, startIndex: In
                         vm = vm,
                         channel = channel,
                         stats = videoStats,
-                        isFavourite = vm.isFavourite(ContentType.LIVE, channel.streamId),
+                        behindMs = behind,
                         isTv = isTv,
                         // The remote hints make way for the buttons.
-                        showHints = !controlsOpen,
-                        tight = isTv && controlsOpen,
+                        controls = isTv && controlsOpen,
                     )
                 }
             }
@@ -1240,6 +1252,7 @@ fun LivePlayerScreen(vm: AppViewModel, channelsIn: List<Channel>, startIndex: In
                     channel,
                     active = optionsOpen,
                     copies = copies,
+                    picture = pictureDetails(vm, videoStats),
                     onCopy = { c ->
                         optionsOpen = false
                         if (c.streamId != channel.streamId) {
@@ -1264,72 +1277,153 @@ private fun clockLength(ms: Long): String {
     return if (s >= 3600) "%d:%02d:%02d".format(s / 3600, (s / 60) % 60, s % 60) else "%d:%02d".format(s / 60, s % 60)
 }
 
-/** Paused live TV: how far back you are in what's been kept, with skip and Live controls. */
+/** The space round the live bar and the paused bar: the same, so pausing doesn't move anything. */
+private fun Modifier.liveBarPadding(isTv: Boolean, controls: Boolean): Modifier = padding(
+    start = if (isTv) 56.dp else 24.dp,
+    end = if (isTv) 56.dp else 24.dp,
+    top = if (isTv) 90.dp else 48.dp,
+    bottom = if (controls) 0.dp else if (isTv) 34.dp else 16.dp,
+)
+
+/**
+ * The top of the live bar, as Apple does live sport: LIVE, the channel and HD small on one line,
+ * what's on in big letters under it, the logo in glass beside them and the time at the end.
+ */
+@Composable
+private fun LiveHeading(vm: AppViewModel, channel: Channel, title: String?, loading: Boolean, stats: VideoStats?, paused: Boolean, live: Boolean, isTv: Boolean) {
+    val name = channelParts(channel.name).first
+    Row(verticalAlignment = Alignment.Bottom) {
+        ChannelLogo(
+            channel.icon,
+            channel.name,
+            Modifier
+                .size(width = if (isTv) 92.dp else 72.dp, height = if (isTv) 62.dp else 48.dp)
+                .glassSurface(RoundedCornerShape(12.dp), Color(0x1FFFFFFF)),
+        )
+        Spacer(Modifier.width(if (isTv) 20.dp else 14.dp))
+        Column(Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (paused) {
+                    Icon(EmberIcons.Pause, contentDescription = null, tint = Ember.Text, modifier = Modifier.size(15.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Paused", style = Txt.Label.copy(fontWeight = FontWeight.SemiBold), color = Ember.Text, maxLines = 1)
+                    Spacer(Modifier.width(10.dp))
+                } else if (live) {
+                    LiveTag()
+                    Spacer(Modifier.width(10.dp))
+                }
+                // With nothing in the guide the channel is the title, so it isn't said twice.
+                if (title != null || loading) {
+                    Text(name, style = Txt.Label, color = Ember.Text.copy(alpha = 0.82f), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                    Spacer(Modifier.width(10.dp))
+                }
+                if (vm.isFavourite(ContentType.LIVE, channel.streamId)) {
+                    StarMark(14.dp)
+                    Spacer(Modifier.width(10.dp))
+                }
+                stats?.badges?.forEach { b ->
+                    PictureBadge(b)
+                    Spacer(Modifier.width(6.dp))
+                }
+            }
+            Spacer(Modifier.height(5.dp))
+            val big = if (isTv) Txt.Title else Txt.Title.copy(fontSize = 21.tsp, lineHeight = 26.tsp)
+            if (loading) {
+                Box(Modifier.height((if (isTv) 32.dp else 26.dp) * Txt.scale), contentAlignment = Alignment.CenterStart) {
+                    SkeletonLines(Modifier.width(if (isTv) 320.dp else 180.dp), widths = listOf(1f), lineHeight = 16.dp)
+                }
+            } else {
+                Text(title ?: name, style = big, color = Ember.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        Spacer(Modifier.width(20.dp))
+        Text(
+            formatClock(LocalNow.current),
+            style = Txt.Headline.copy(fontSize = if (isTv) 20.tsp else 17.tsp, lineHeight = if (isTv) 32.tsp else 26.tsp),
+            color = Ember.Text,
+            maxLines = 1,
+        )
+    }
+}
+
+/** HD, 4K or HDR in a thin outline, like the badges on Apple's movie pages. */
+@Composable
+private fun PictureBadge(text: String) {
+    Box(
+        Modifier.border(1.dp, Color(0xA6FFFFFF), RoundedCornerShape(4.dp)).padding(horizontal = 5.dp, vertical = 1.dp)
+    ) {
+        Text(text, style = Txt.Caption.copy(fontSize = 11.tsp, fontWeight = FontWeight.Bold, letterSpacing = 0.3.sp), color = Ember.Text.copy(alpha = 0.85f), maxLines = 1)
+    }
+}
+
+/** The picture's size, frame rate and range, and the TV's own rate when it's matched, for the ••• menu. */
+@Composable
+private fun pictureDetails(vm: AppViewModel, stats: VideoStats?): String {
+    val activity = LocalContext.current.findActivity()
+    val tvRate = if (LocalIsTv.current && vm.matchFrameRate && activity != null) {
+        runCatching { app.embertv.FrameRate.label(app.embertv.FrameRate.currentRefresh(activity)) }.getOrNull()
+    } else {
+        null
+    }
+    return listOfNotNull(stats?.label?.takeIf { it.isNotEmpty() }, tvRate?.let { "TV $it" }).joinToString(" · ")
+}
+
+/** Paused live TV: the same bar, with how far back you are in what's been kept. */
 @Composable
 private fun TimeshiftPanel(
+    vm: AppViewModel,
+    channel: Channel,
+    stats: VideoStats?,
+    controls: Boolean,
     behindMs: Long,
     keptMs: Long,
     canRewind: Boolean,
     isTv: Boolean,
-    onBack: () -> Unit,
-    onPlay: () -> Unit,
-    onForward: () -> Unit,
     onLive: () -> Unit,
-    modifier: Modifier,
 ) {
-    Column(
-        modifier
-            .fillMaxWidth()
-            .windowInsetsPadding(WindowInsets.displayCutout)
-            .padding(start = if (isTv) 56.dp else 20.dp, end = if (isTv) 56.dp else 20.dp, top = if (isTv) 70.dp else 40.dp, bottom = if (isTv) 34.dp else 28.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(EmberIcons.Pause, null, tint = Ember.Text, modifier = Modifier.size(if (isTv) 30.dp else 26.dp))
-            Spacer(Modifier.width(12.dp))
-            Text("Paused", style = Txt.Title.copy(fontSize = if (isTv) 26.tsp else 22.tsp))
-            Spacer(Modifier.width(14.dp))
-            Text(if (behindMs < 10_000) "at live" else "${clockLength(behindMs)} behind live", style = Txt.Label, color = Ember.Dim)
-        }
-        Spacer(Modifier.height(14.dp))
+    val repo = vm.repo ?: return
+    val now = LocalNow.current
+    val at = now - behindMs / 1000
+    val programmes = rememberProgrammes(repo, channel.streamId)
+    val current = programmes?.let { all -> all.firstOrNull { it.isLive(at) } ?: all.firstOrNull { it.isLive(now) } }
+    Column(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.displayCutout).liveBarPadding(isTv, controls)) {
+        LiveHeading(vm, channel, current?.title, loading = programmes == null, stats = stats, paused = true, live = false, isTv = isTv)
+        Spacer(Modifier.height(10.dp))
         // The kept recording, oldest on the left, live on the right; the dot is where you are.
-        val fraction = (1f - behindMs.toFloat() / keptMs).coerceIn(0f, 1f)
-        Box(Modifier.fillMaxWidth().height(14.dp), contentAlignment = Alignment.CenterStart) {
-            Box(Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(3.dp)).background(Color(0x40FFFFFF)))
-            Box(Modifier.fillMaxWidth(fraction).height(5.dp).clip(RoundedCornerShape(3.dp)).background(Ember.Text))
-            BoxWithConstraints(Modifier.fillMaxWidth()) {
-                Box(
-                    Modifier
-                        .offset(x = (maxWidth * fraction - 7.dp).coerceAtLeast(0.dp))
-                        .size(14.dp)
-                        .clip(CircleShape)
-                        .background(Color.White)
-                )
-            }
-        }
-        Spacer(Modifier.height(8.dp))
+        PlayerScrubber((1f - behindMs.toFloat() / keptMs).coerceIn(0f, 1f), showHead = true)
+        Spacer(Modifier.height(5.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("−${clockLength(keptMs)}", style = Txt.Caption, color = Ember.Faint)
+            Text(
+                if (behindMs < 10_000) "At live" else "${clockLength(behindMs)} behind live",
+                style = Txt.Label.copy(fontWeight = FontWeight.SemiBold),
+                color = Ember.Text,
+                maxLines = 1,
+            )
             Spacer(Modifier.weight(1f))
             Text("LIVE", style = Txt.Caption.copy(fontWeight = FontWeight.Bold), color = Ember.Live)
         }
-        Spacer(Modifier.height(12.dp))
         if (!canRewind) {
+            Spacer(Modifier.height(10.dp))
             Text(
                 "This channel doesn't have catch-up, so Play goes back to live.",
                 style = Txt.Caption,
-                color = Ember.Faint,
+                color = Ember.Dim,
             )
         } else if (isTv) {
-            RemoteHints(
-                listOf(
-                    Hint("OK", "Play"),
-                    Hint("◀", "Back 10s"),
-                    Hint("▶", "Forward 30s"),
-                    Hint("▲▼", "Change channel"),
+            if (!controls) {
+                Spacer(Modifier.height(16.dp))
+                RemoteHints(
+                    listOf(
+                        Hint("OK", "Play"),
+                        Hint("◀", "Back 10s"),
+                        Hint("▶", "Forward 30s"),
+                        Hint("▲▼", "Change channel"),
+                    )
                 )
-            )
+            }
         } else {
             // The big play and skip buttons are in the middle of the screen; just the way back to live here.
+            Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 PillButton("Back to live", onClick = onLive)
             }
@@ -1357,7 +1451,7 @@ private fun LiveControls(
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(start = 56.dp, end = 56.dp, top = 22.dp, bottom = 34.dp)
+            .padding(start = 56.dp, end = 56.dp, top = 18.dp, bottom = 34.dp)
             .onPreviewKeyEvent {
                 onActivity()
                 false
@@ -1400,110 +1494,70 @@ private fun BehindLivePill(behindMs: Long, isTv: Boolean, modifier: Modifier, on
     }
 }
 
+/**
+ * Live TV's bar: what's on, how far through it is and what's next. The hints sit where the buttons
+ * go, so OK swaps one for the other and the rest stays put.
+ */
 @Composable
 private fun LiveInfoBar(
     vm: AppViewModel,
     channel: Channel,
     stats: VideoStats?,
-    isFavourite: Boolean,
+    behindMs: Long,
     isTv: Boolean,
-    showHints: Boolean = true,
-    tight: Boolean = false,
+    controls: Boolean,
 ) {
     val repo = vm.repo ?: return
     val now = LocalNow.current
+    val live = behindMs <= 10_000
+    // Behind live after rewinding: what's on the screen, not what's on now.
+    val at = if (live) now else now - behindMs / 1000
     val programmes = rememberProgrammes(repo, channel.streamId)
-    val current = programmes?.firstOrNull { it.isLive(now) }
+    val current = programmes?.let { all -> all.firstOrNull { it.isLive(at) } ?: all.firstOrNull { it.isLive(now) } }
     val next = programmes?.firstOrNull { it.start >= (current?.end ?: now) }
 
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .windowInsetsPadding(WindowInsets.displayCutout)
-            .padding(
-                start = if (isTv) 56.dp else 24.dp,
-                end = if (isTv) 56.dp else 24.dp,
-                top = if (isTv) 70.dp else 36.dp,
-                bottom = if (tight) 0.dp else if (isTv) 36.dp else 16.dp,
+    Column(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.displayCutout).liveBarPadding(isTv, controls)) {
+        LiveHeading(vm, channel, current?.title, loading = programmes == null, stats = stats, paused = false, live = live, isTv = isTv)
+        Spacer(Modifier.height(10.dp))
+        PlayerScrubber(current?.progress(at) ?: 0f, showHead = false)
+        Spacer(Modifier.height(5.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                when {
+                    programmes == null -> ""
+                    current == null -> "No guide information"
+                    else -> leftLabel((current.end - at + 59) / 60)
+                },
+                style = Txt.Label.copy(fontWeight = FontWeight.SemiBold),
+                color = if (current == null) Ember.Dim else Ember.Text,
+                maxLines = 1,
             )
-    ) {
-        Column {
-            if (isTv && !showHints) {
-                // Nothing: the buttons below say what OK does now.
-            } else if (isTv) {
-                RemoteHints(
-                    listOf(
-                        Hint("OK", "Controls"),
-                        Hint("☰", "Guide"),
-                        Hint("▲▼", "Channels"),
-                        Hint("◀", "Channel list"),
-                        Hint("▶", "Live scores"),
-                        Hint("HOLD OK", "Favourite"),
-                    )
+            Spacer(Modifier.width(24.dp))
+            Text(
+                if (next == null) "" else "Next  ${formatClock(next.start)}  ${next.title}",
+                style = Txt.Label,
+                color = Ember.Dim,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = androidx.compose.ui.text.style.TextAlign.End,
+                modifier = Modifier.weight(1f),
+            )
+        }
+        if (!isTv) {
+            Spacer(Modifier.height(8.dp))
+            Text("Swipe up or down to change channel", style = Txt.Caption, color = Ember.Faint)
+        } else if (!controls) {
+            Spacer(Modifier.height(16.dp))
+            RemoteHints(
+                listOf(
+                    Hint("OK", "Controls"),
+                    Hint("☰", "Guide"),
+                    Hint("▲▼", "Channels"),
+                    Hint("◀", "Channel list"),
+                    Hint("▶", "Live scores"),
+                    Hint("HOLD OK", "Favourite"),
                 )
-            } else {
-                Text("Swipe up or down to change channel", style = Txt.Caption, color = Ember.Faint)
-            }
-            if (showHints || !isTv) Spacer(Modifier.height(if (isTv) 14.dp else 10.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                ChannelLogo(
-                    channel.icon,
-                    channel.name,
-                    if (isTv) Modifier.size(width = 120.dp, height = 80.dp) else Modifier.size(width = 84.dp, height = 56.dp),
-                )
-                Spacer(Modifier.width(if (isTv) 24.dp else 16.dp))
-                Column(Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        // No provider number (often five digits): just the channel's name, as everywhere else.
-                        Text(channelParts(channel.name).first, style = Txt.Title, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                        if (isFavourite) {
-                            Spacer(Modifier.width(10.dp))
-                            StarMark(20.dp)
-                        }
-                        val activity = LocalContext.current.findActivity()
-                        val tvRate = if (isTv && vm.matchFrameRate && activity != null) {
-                            runCatching { app.embertv.FrameRate.label(app.embertv.FrameRate.currentRefresh(activity)) }.getOrNull()
-                        } else {
-                            null
-                        }
-                        val label = listOfNotNull(stats?.label?.takeIf { it.isNotEmpty() }, tvRate?.let { "TV $it" }).joinToString(" · ")
-                        if (label.isNotEmpty()) {
-                            Spacer(Modifier.width(12.dp))
-                            Box(
-                                Modifier
-                                    .glassSurface(RoundedCornerShape(7.dp), Color(0x1FFFFFFF))
-                                    .padding(horizontal = 8.dp, vertical = 3.dp)
-                            ) {
-                                Text(label, style = Txt.Caption.copy(fontWeight = FontWeight.SemiBold), color = Ember.Text, maxLines = 1)
-                            }
-                        }
-                    }
-                    Spacer(Modifier.height(8.dp))
-                    if (current != null) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            LiveTag()
-                            Spacer(Modifier.width(10.dp))
-                            Text(current.title, style = Txt.Headline, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                            Spacer(Modifier.width(12.dp))
-                            Text("${formatClock(current.start)} – ${formatClock(current.end)}", style = Txt.Label, color = Ember.Dim)
-                        }
-                        Spacer(Modifier.height(8.dp))
-                        ProgressBar(current.progress(now), Modifier.width(if (isTv) 420.dp else 280.dp))
-                    } else {
-                        if (programmes == null) {
-                            SkeletonLines(Modifier.width(if (isTv) 420.dp else 260.dp), widths = listOf(0.8f, 0.55f))
-                        } else {
-                            Text("No guide information", style = Txt.Label, color = Ember.Dim)
-                        }
-                    }
-                    if (next != null) {
-                        Spacer(Modifier.height(8.dp))
-                        Text("Next  ${formatClock(next.start)}  ${next.title}", style = Txt.Label, color = Ember.Faint, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                }
-                Spacer(Modifier.width(24.dp))
-                Text(formatClock(now), style = Txt.Title)
-            }
+            )
         }
     }
 }
@@ -1665,6 +1719,8 @@ private fun BoxScope.LiveOptionsPanel(
     channel: Channel,
     active: Boolean,
     copies: List<Channel> = emptyList(),
+    /** "1080p · 25 fps · SDR": what's actually playing. */
+    picture: String = "",
     onCopy: (Channel) -> Unit = {},
     onOpenElsewhere: () -> Unit,
     onMultiView: () -> Unit,
@@ -1673,7 +1729,9 @@ private fun BoxScope.LiveOptionsPanel(
 ) {
     BackHandler(enabled = active, onBack = onDismiss)
     SidePanel(onDismiss) {
-        Text(channelParts(channel.name).first, style = Txt.Headline, color = Ember.Text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 4.dp, bottom = 14.dp))
+        Text(channelParts(channel.name).first, style = Txt.Headline, color = Ember.Text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 4.dp))
+        if (picture.isNotEmpty()) Text(picture, style = Txt.Caption, color = Ember.Dim, modifier = Modifier.padding(start = 4.dp, top = 3.dp))
+        Spacer(Modifier.height(14.dp))
         // Other qualities of this channel, to switch to.
         if (copies.size > 1) {
             SheetSection("Quality")

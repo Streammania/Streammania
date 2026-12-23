@@ -207,3 +207,6 @@ fun channelKey(name: String): String = plainKey(channelParts(name).first)
 /** Each channel once (see [combineChannelQualities]), as plain channels. */
 fun channelsOnce(channels: List<app.embertv.data.Channel>, qualityChoice: String, combine: Boolean = true): List<app.embertv.data.Channel> =
     combineChannelQualities(channels, qualityChoice, combine).map { it.channel }
+
+/** "2h 31m left", or "24 min left" for under an hour. */
+fun leftLabel(mins: Long): String = if (mins >= 60) "${mins / 60}h ${mins % 60}m left" else "${mins.coerceAtLeast(1)} min left"

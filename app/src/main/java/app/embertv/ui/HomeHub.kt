@@ -235,7 +235,7 @@ private fun rememberHomeFeed(vm: AppViewModel, repo: Repository): androidx.compo
 private fun minutesLeft(e: HistoryEntry): String? {
     if (e.durationMs <= 0) return null
     val mins = ((e.durationMs - e.positionMs) / 60_000L).coerceAtLeast(1L)
-    return if (mins >= 60) "${mins / 60}h ${mins % 60}m left" else "$mins min left"
+    return leftLabel(mins)
 }
 
 // ---------------- Shared cards ----------------
