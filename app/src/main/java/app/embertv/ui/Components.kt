@@ -222,6 +222,9 @@ fun Modifier.tvClickable(
 
 // ---------- Focusable surface ----------
 
+/** This run of the app, so a highlight already given isn't remembered into the next one. */
+private val APP_RUN = System.nanoTime()
+
 @Composable
 fun FocusBox(
     modifier: Modifier = Modifier,
@@ -272,7 +275,11 @@ fun FocusBox(
         }
     }
     if (autoFocus) {
+        // Once only: in a long list, scrolling away and back makes this tile afresh (with what it
+        // saved), and the highlight mustn't snap back to it.
+        var given by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(0L) }
         LaunchedEffect(Unit) {
+            if (given == APP_RUN) return@LaunchedEffect
             delay(80)
             val pending = vm.restoreFocusKey
             if (pending != null) {
@@ -282,8 +289,12 @@ fun FocusBox(
                     delay(100)
                     waited += 100
                 }
-                if (vm.restoreClaimed) return@LaunchedEffect
+                if (vm.restoreClaimed) {
+                    given = APP_RUN
+                    return@LaunchedEffect
+                }
             }
+            given = APP_RUN
             runCatching { requester.requestFocus() }
         }
     }
@@ -407,6 +418,7 @@ fun PosterCard(
     onFocused: (() -> Unit)? = null,
     /** The page it opens: resting on it on the TV starts loading that page's details, so it opens filled in. */
     opens: Screen? = null,
+    autoFocus: Boolean = false,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
 ) {
@@ -423,6 +435,7 @@ fun PosterCard(
                 .aspectRatio(2f / 3f)
                 .onGloballyPositioned { where[0] = it },
             focusKey = focusKey,
+            autoFocus = autoFocus,
             shape = RoundedCornerShape(16.dp),
             focusedScale = 1.08f,
             onFocusChange = {
@@ -617,9 +630,36 @@ fun CategoryRail(
     rowHeight: Dp = 46.dp,
     /** Apple TV sidebar look: a softly lit pill for the chosen group instead of a dot. */
     sidebar: Boolean = true,
+    /**
+     * Whether the list beside it is in. When given, Right always means the category that's
+     * highlighted: it's picked at once, and the highlight goes across as soon as its list is there,
+     * rather than into the last category's list (about to go) or up to the menu.
+     */
+    ready: Boolean? = null,
 ) {
+    var on by remember { mutableStateOf<String?>(null) }
+    var going by remember { mutableStateOf<String?>(null) }
+    val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
+    LaunchedEffect(going, ready, selectedId) {
+        val target = going ?: return@LaunchedEffect
+        if (ready != true || selectedId != target) return@LaunchedEffect
+        delay(60)
+        if (on == target) focusManager.moveFocus(androidx.compose.ui.focus.FocusDirection.Right)
+        going = null
+    }
     LazyColumn(
-        modifier = modifier.width(width).fillMaxHeight(),
+        modifier = modifier.width(width).fillMaxHeight().onPreviewKeyEvent { ev ->
+            val c = categories.firstOrNull { it.id == on }
+            if (ready == null || c == null || ev.type != KeyEventType.KeyDown || ev.nativeKeyEvent.keyCode != AndroidKeyEvent.KEYCODE_DPAD_RIGHT ||
+                (ready && c.id == selectedId)
+            ) {
+                false
+            } else {
+                going = c.id
+                if (c.id != selectedId) onSelectCategory(c)
+                true
+            }
+        },
         state = state,
         contentPadding = PaddingValues(top = 8.dp, bottom = 40.dp, start = 4.dp, end = 4.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -635,7 +675,13 @@ fun CategoryRail(
                 color = if (selected && !sidebar) Ember.Card else Color.Transparent,
                 glassEdge = false,
                 focusedColor = Color.White,
-                onFocusChange = { if (it) onFocusCategory(c) },
+                onFocusChange = {
+                    if (it) {
+                        on = c.id
+                        going = null
+                        onFocusCategory(c)
+                    } else if (on == c.id) on = null
+                },
                 onClick = { onSelectCategory(c) },
             ) { focused ->
                 Row(
@@ -670,6 +716,15 @@ fun CategoryRail(
                 }
             }
         }
+    }
+}
+
+/** Tells the category list that what's beside it is in, and can be gone into (see [CategoryRail]). */
+@Composable
+fun ListIsIn(section: SectionState, categoryId: String) {
+    androidx.compose.runtime.DisposableEffect(section, categoryId) {
+        section.listIn = true
+        onDispose { section.listIn = false }
     }
 }
 

@@ -165,6 +165,8 @@ data class Notice(val text: String, val id: Long = System.nanoTime())
 /** UI state for one browsable section, kept here so it survives opening a player or detail page. */
 class SectionState {
     var categoryId by mutableStateOf<String?>(null)
+    /** Whether the chosen category's list is in (see ListIsIn). */
+    var listIn by mutableStateOf(false)
     val rail = LazyListState()
     private val lists = HashMap<String, LazyListState>()
     private val grids = HashMap<String, LazyGridState>()
@@ -2724,6 +2726,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             notify("Added to $list")
         }
         prefs.favourites = favourites.toList()
+    }
+
+    /**
+     * Held on something in a list of favourites: it leaves the list, so the highlight goes to the
+     * one after it (or before, at the end), or back to the category when that was the last.
+     */
+    fun takeOutOfFavourites(f: Favourite, keys: List<String>, at: Int, category: String) {
+        toggleFavourite(f)
+        restoreClaimed = false
+        restoreFocusKey = keys.getOrNull(at + 1) ?: keys.getOrNull(at - 1) ?: category
     }
 
     fun favouriteOf(c: Channel) = Favourite(ContentType.LIVE, c.streamId, c.name, c.icon, c.categoryId, "", c.num)

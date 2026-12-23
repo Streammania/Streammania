@@ -1005,7 +1005,8 @@ private fun SettingRow(title: String, value: String, hint: String?, focusKey: St
     val isTv = LocalIsTv.current
     FocusBox(
         modifier = if (isTv) {
-            Modifier.fillMaxWidth().height(if (hint != null) 70.dp else 58.dp)
+            // Grows with bigger text, rather than cutting the explanation off.
+            Modifier.fillMaxWidth().heightIn(min = if (hint != null) 70.dp else 58.dp)
         } else {
             Modifier.fillMaxWidth().heightIn(min = 58.dp)
         },
@@ -1019,7 +1020,10 @@ private fun SettingRow(title: String, value: String, hint: String?, focusKey: St
         onClick = onClick,
     ) { focused ->
         if (isTv) {
-            Row(Modifier.fillMaxSize().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = if (hint != null) 70.dp else 58.dp).padding(horizontal = 20.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Column(Modifier.weight(1f)) {
                     Text(title, style = Txt.Label, color = if (focused) Color.Black else Ember.Text)
                     if (hint != null) {
@@ -1027,6 +1031,7 @@ private fun SettingRow(title: String, value: String, hint: String?, focusKey: St
                     }
                 }
                 if (value.isNotEmpty()) {
+                    Spacer(Modifier.width(16.dp))
                     Text(value, style = Txt.Label, color = if (focused) Color(0xFF333338) else Ember.Dim)
                 }
             }

@@ -151,7 +151,7 @@ private fun ActorSheet(vm: AppViewModel, person: CastMember, onDismiss: () -> Un
                         Column {
                             SheetSection("Movies", Modifier.padding(start = 20.dp))
                             LazyRow(contentPadding = PaddingValues(horizontal = 20.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                items(f.first, key = { it.streamId }) { m ->
+                                itemsIndexed(f.first, key = { _, m -> m.streamId }) { i, m ->
                                     PosterCard(
                                         title = m.name,
                                         image = m.poster,
@@ -160,6 +160,7 @@ private fun ActorSheet(vm: AppViewModel, person: CastMember, onDismiss: () -> Un
                                         badge = badgeText(m.qualities()),
                                         watched = vm.movieWatched(m),
                                         opens = Screen.MovieDetail(m),
+                                        autoFocus = isTv && i == 0,
                                         onClick = {
                                             onDismiss()
                                             vm.push(Screen.MovieDetail(m))
@@ -173,13 +174,14 @@ private fun ActorSheet(vm: AppViewModel, person: CastMember, onDismiss: () -> Un
                         Column {
                             SheetSection("Series", Modifier.padding(start = 20.dp, top = 10.dp))
                             LazyRow(contentPadding = PaddingValues(horizontal = 20.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                items(f.second, key = { it.seriesId }) { sr ->
+                                itemsIndexed(f.second, key = { _, sr -> sr.seriesId }) { i, sr ->
                                     PosterCard(
                                         title = sr.name,
                                         image = sr.cover,
                                         focusKey = "actor:s:${sr.seriesId}",
                                         modifier = Modifier.width(if (isTv) 120.dp else 104.dp),
                                         opens = Screen.SeriesDetail(sr),
+                                        autoFocus = isTv && i == 0 && f.first.isEmpty(),
                                         onClick = {
                                             onDismiss()
                                             vm.push(Screen.SeriesDetail(sr))

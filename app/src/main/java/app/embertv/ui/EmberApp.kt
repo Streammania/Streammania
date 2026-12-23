@@ -294,7 +294,7 @@ private fun ReminderDialog(vm: AppViewModel, r: app.embertv.data.Reminder) {
             SheetTitle(
                 r.title,
                 eyebrow = if (r.start > now) "Starting soon" else "Starting now",
-                subtitle = "${r.channelName}  ·  ${formatClock(r.start)} – ${formatClock(r.end)}",
+                subtitle = "${channelParts(r.channelName).first}  ·  ${formatClock(r.start)} – ${formatClock(r.end)}",
             )
             Spacer(Modifier.height(24.dp))
             Column(Modifier.width(if (isTv) 340.dp else 400.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {

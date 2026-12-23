@@ -69,6 +69,7 @@ fun MoviesSection(vm: AppViewModel) {
                     keyPrefix = "movies",
                     onFocusCategory = { select(it.id, false) },
                     onSelectCategory = { select(it.id, true) },
+                    ready = section.listIn,
                 )
                 Spacer(Modifier.width(24.dp))
                 MovieGrid(vm, repo, selectedId, categories.firstOrNull { it.id == selectedId }?.name?.removePrefix("★  ") ?: "Movies", Modifier.weight(1f))
@@ -105,7 +106,10 @@ private fun MovieGrid(vm: AppViewModel, repo: Repository, categoryId: String, gr
                 )
             }
         }
-        is LoadResult.Err -> ErrorView(r.message, modifier) { vm.reload() }
+        is LoadResult.Err -> {
+            ListIsIn(vm.movies, categoryId)
+            ErrorView(r.message, modifier, autoFocus = false) { vm.reload() }
+        }
         is LoadResult.Ok -> {
             val movies = r.value
             val sorted = remember(movies, vm.movieSort) { sortMovies(movies, vm.movieSort) }
@@ -116,6 +120,7 @@ private fun MovieGrid(vm: AppViewModel, repo: Repository, categoryId: String, gr
                     modifier,
                 )
             } else {
+                ListIsIn(vm.movies, categoryId)
                 val sortedKeys = remember(sorted) { uniqueKeys(sorted) { it.streamId } }
                 LazyVerticalGrid(
                     columns = GridCells.Adaptive(minSize = 100.dp),
@@ -135,7 +140,7 @@ private fun MovieGrid(vm: AppViewModel, repo: Repository, categoryId: String, gr
                             SortChip(sortName(vm.movieSort), "movie:$categoryId:sort") { vm.cycleMovieSort() }
                         }
                     }
-                    itemsIndexed(sorted, key = { i, _ -> sortedKeys[i] }) { _, m ->
+                    itemsIndexed(sorted, key = { i, _ -> sortedKeys[i] }) { i, m ->
                         PosterCard(
                             // The year goes underneath, with the rating, rather than in the title.
                             title = m.name.replace(TRAILING_YEAR, ""),
@@ -147,7 +152,10 @@ private fun MovieGrid(vm: AppViewModel, repo: Repository, categoryId: String, gr
                             watched = vm.movieWatched(m),
                             opens = Screen.MovieDetail(m),
                             onClick = { vm.push(Screen.MovieDetail(m)) },
-                            onLongClick = { vm.toggleFavourite(vm.favouriteOf(m)) },
+                            onLongClick = {
+                                if (categoryId != FAVOURITES) vm.toggleFavourite(vm.favouriteOf(m))
+                                else vm.takeOutOfFavourites(vm.favouriteOf(m), sorted.map { "movie:$categoryId:${it.streamId}" }, i, "movies:cat:$categoryId")
+                            },
                         )
                     }
                 }

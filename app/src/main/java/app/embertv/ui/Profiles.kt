@@ -414,6 +414,7 @@ private fun ProfileEditor(vm: AppViewModel, initial: Profile?, onDone: () -> Uni
                 value = name,
                 placeholder = "Type a name",
                 focusKey = "profile:name",
+                autoFocus = isTv,
                 onClick = { typing = true },
             )
             Text("Colour", style = Txt.Caption, color = Ember.Dim, modifier = Modifier.fillMaxWidth())

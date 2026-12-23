@@ -123,12 +123,6 @@ private fun RoundAction(icon: androidx.compose.ui.graphics.vector.ImageVector, l
 }
 
 @Composable
-private fun MetaLine(parts: List<String?>) {
-    val text = parts.filterNotNull().filter { it.isNotBlank() }.joinToString("  ·  ")
-    if (text.isNotEmpty()) Text(text, style = Txt.Label.copy(fontSize = Txt.Caption.fontSize), color = Ember.Dim)
-}
-
-@Composable
 fun PhoneMovieDetail(vm: AppViewModel, movie: Movie) {
     val repo = vm.repo ?: return
     val load by rememberLoad(repo, movie.streamId) { repo.movieInfo(movie.streamId) }

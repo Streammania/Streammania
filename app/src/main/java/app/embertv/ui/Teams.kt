@@ -322,16 +322,6 @@ fun kickoffCountdown(kickoffMs: Long, nowSec: Long): String {
     }
 }
 
-@Composable
-private fun CardTeam(t: TeamScore, state: MatchState, color: Color) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(22.dp), contentAlignment = Alignment.Center) { NetImage(t.logo, Modifier.fillMaxSize(), ContentScale.Fit) }
-        Spacer(Modifier.width(10.dp))
-        Text(t.shortName, style = Txt.Label, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-        if (state != MatchState.UPCOMING) Text(t.score, style = Txt.Headline.copy(fontSize = 18.tsp), color = color)
-    }
-}
-
 // ---------------- Goal alerts ----------------
 
 /**

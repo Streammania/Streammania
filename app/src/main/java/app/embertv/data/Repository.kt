@@ -227,7 +227,7 @@ class Repository(val client: XtreamClient) {
         val raw = rawMovies(categoryId)
         if (!mergeVersions) return raw
         mergedMovies[categoryId]?.let { return it }
-        if (categoryId == ALL) loadNote = "Getting the movie groups"
+        if (categoryId == ALL) loadNote = "Getting the movie categories"
         val names = movieCategoryNames()
         if (categoryId == ALL) loadNote = "Grouping ${raw.size} movies by quality"
         val merged = withContext(Dispatchers.Default) { Versions.mergeMovies(raw, names) }

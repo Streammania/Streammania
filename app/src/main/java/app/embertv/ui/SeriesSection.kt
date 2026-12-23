@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -76,6 +77,7 @@ fun SeriesSection(vm: AppViewModel) {
                     keyPrefix = "series",
                     onFocusCategory = { select(it.id, false) },
                     onSelectCategory = { select(it.id, true) },
+                    ready = section.listIn,
                 )
                 Spacer(Modifier.width(24.dp))
                 SeriesGrid(vm, repo, selectedId, categories.firstOrNull { it.id == selectedId }?.name?.removePrefix("★  ") ?: "Series", Modifier.weight(1f))
@@ -92,7 +94,10 @@ private fun SeriesGrid(vm: AppViewModel, repo: Repository, categoryId: String, g
     }
     when (val r = load) {
         is LoadResult.Loading -> SkeletonPosters(modifier)
-        is LoadResult.Err -> ErrorView(r.message, modifier) { vm.reload() }
+        is LoadResult.Err -> {
+            ListIsIn(vm.series, categoryId)
+            ErrorView(r.message, modifier, autoFocus = false) { vm.reload() }
+        }
         is LoadResult.Ok -> {
             val list = r.value
             val sorted = remember(list, vm.seriesSort) { sortSeries(list, vm.seriesSort) }
@@ -103,6 +108,7 @@ private fun SeriesGrid(vm: AppViewModel, repo: Repository, categoryId: String, g
                     modifier,
                 )
             } else {
+                ListIsIn(vm.series, categoryId)
                 LazyVerticalGrid(
                     columns = GridCells.Adaptive(minSize = 100.dp),
                     state = vm.series.grid(categoryId),
@@ -121,7 +127,7 @@ private fun SeriesGrid(vm: AppViewModel, repo: Repository, categoryId: String, g
                             SortChip(seriesSortName(vm.seriesSort), "series:$categoryId:sort") { vm.cycleSeriesSort() }
                         }
                     }
-                    items(sorted, key = { it.seriesId }) { s ->
+                    itemsIndexed(sorted, key = { _, s -> s.seriesId }) { i, s ->
                         PosterCard(
                             title = s.name,
                             image = s.cover,
@@ -133,7 +139,10 @@ private fun SeriesGrid(vm: AppViewModel, repo: Repository, categoryId: String, g
                             favourite = vm.favKeys.contains(favouriteKey(ContentType.SERIES, s.seriesId)),
                             opens = Screen.SeriesDetail(s),
                             onClick = { vm.push(Screen.SeriesDetail(s)) },
-                            onLongClick = { vm.toggleFavourite(vm.favouriteOf(s)) },
+                            onLongClick = {
+                                if (categoryId != FAVOURITES) vm.toggleFavourite(vm.favouriteOf(s))
+                                else vm.takeOutOfFavourites(vm.favouriteOf(s), sorted.map { "series:$categoryId:${it.seriesId}" }, i, "series:cat:$categoryId")
+                            },
                         )
                     }
                 }

@@ -1192,7 +1192,16 @@ private fun RemindersRow(vm: AppViewModel, edge: Dp, rowPadding: PaddingValues, 
             }
         }
     }
-    picked?.let { r -> ProgrammeReminderSheet(vm, r) { picked = null } }
+    picked?.let { r ->
+        ProgrammeReminderSheet(vm, r) {
+            picked = null
+            // Cancelled: the highlight goes to the one beside it.
+            val at = list.indexOfFirst { it.key == r.key }
+            if (vm.reminders.none { it.key == r.key }) (list.getOrNull(at + 1) ?: list.getOrNull(at - 1))?.let { n ->
+                vm.restoreFocusKey = "home:reminder:${n.streamId}:${n.start}"
+            }
+        }
+    }
 }
 
 @Composable

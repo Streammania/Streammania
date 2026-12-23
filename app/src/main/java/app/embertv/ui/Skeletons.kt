@@ -111,30 +111,6 @@ fun SkeletonRows(modifier: Modifier = Modifier, rows: Int = 10, underHeader: Boo
     }
 }
 
-/** Home: the big feature card, then a couple of shelves of wide cards. */
-@Composable
-fun SkeletonHome(modifier: Modifier = Modifier) {
-    val pulse = rememberPulse()
-    val isTv = LocalIsTv.current
-    val side = if (isTv) 48.dp else 20.dp
-    val top = if (isTv) 12.dp else LocalContentPadding.current.calculateTopPadding() + 12.dp
-    Column(
-        modifier.fillMaxSize().graphicsLayer { alpha = pulse }.padding(start = side, end = side, top = top),
-    ) {
-        Block(Modifier.fillMaxWidth().height(if (isTv) 200.dp else 170.dp), radius = 20.dp)
-        repeat(2) {
-            Spacer(Modifier.height(26.dp))
-            Block(Modifier.width(160.dp).height(14.dp), radius = 7.dp)
-            Spacer(Modifier.height(12.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                repeat(if (isTv) 5 else 3) {
-                    Block(Modifier.width(if (isTv) 200.dp else 150.dp).aspectRatio(16f / 9f), radius = 14.dp)
-                }
-            }
-        }
-    }
-}
-
 /**
  * A whole TV page still finding its categories: the groups down the left and the content shape
  * ([posters] for films and series, otherwise channel rows) on the right.

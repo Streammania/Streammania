@@ -203,6 +203,7 @@ private fun GuideGrid(
                             width = RAIL_WIDTH - 12.dp,
                             rowHeight = 38.dp,
                             sidebar = true,
+                            ready = load !is LoadResult.Loading,
                         )
                     }
                     Spacer(Modifier.width(10.dp))

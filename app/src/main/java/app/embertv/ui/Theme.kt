@@ -50,8 +50,6 @@ object Ember {
     val Dim = Color(0xFFA8A8B3)
     // Apple's own secondary grey: light enough to read from the sofa.
     val Faint = Color(0xFF8E8E98)
-    val Accent = Color(0xFFFF7A3D)
-    val AccentDeep = Color(0xFFE0442A)
     val Live = Color(0xFFFF453A)
     val Focus = Color(0xFFFFFFFF)
     val Scrim = Color(0xCC000000)

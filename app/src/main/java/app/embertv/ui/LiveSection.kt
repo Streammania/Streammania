@@ -66,6 +66,7 @@ fun LiveSection(vm: AppViewModel) {
                     keyPrefix = "live",
                     onFocusCategory = { select(it.id, false) },
                     onSelectCategory = { select(it.id, true) },
+                    ready = section.listIn,
                 )
                 Spacer(Modifier.width(20.dp))
                 ChannelList(
@@ -92,7 +93,10 @@ private fun ChannelList(
 ) {
     when (val r = rememberLiveRows(vm, repo, vm.live, categoryId)) {
         is LoadResult.Loading -> SkeletonRows(modifier)
-        is LoadResult.Err -> ErrorView(r.message, modifier, autoFocus = false) { vm.reload() }
+        is LoadResult.Err -> {
+            ListIsIn(vm.live, categoryId)
+            ErrorView(r.message, modifier, autoFocus = false) { vm.reload() }
+        }
         is LoadResult.Ok -> {
             // Each channel once, whatever qualities the provider lists it in (like the guide).
             val channels = remember(r.value) { r.value.map { it.channel } }
@@ -103,6 +107,7 @@ private fun ChannelList(
                     modifier,
                 )
             } else {
+                ListIsIn(vm.live, categoryId)
                 LazyColumn(
                     modifier = modifier.fillMaxHeight(),
                     state = vm.live.list(categoryId),
@@ -118,7 +123,10 @@ private fun ChannelList(
                             isFavourite = vm.favKeys.contains(favouriteKey(ContentType.LIVE, ch.streamId)),
                             onFocused = { onFocusChannel(ch) },
                             onClick = { vm.push(Screen.PlayLive(channels, index)) },
-                            onLongClick = { vm.toggleFavourite(vm.favouriteOf(ch)) },
+                            onLongClick = {
+                                if (categoryId != FAVOURITES) vm.toggleFavourite(vm.favouriteOf(ch))
+                                else vm.takeOutOfFavourites(vm.favouriteOf(ch), channels.map { "live:$categoryId:${it.streamId}" }, index, "live:cat:$categoryId")
+                            },
                         )
                     }
                 }

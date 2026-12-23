@@ -179,10 +179,6 @@ fun Modifier.liquidGlass(shape: Shape, tint: Color = Color(0xEB1B1B21)): Modifie
 
 // ---------------- Dialogs ----------------
 
-/** Panel colour for pop-ups (older style; pop-ups now use [liquidGlass]). */
-@Composable
-fun dialogPanelColor(): Color = if (LocalIsTv.current) Color.Transparent else Color(0xF21C1C21)
-
 /** For full-page pop-ups (My teams, Categories, Channels): the same soft fade as the cards, not Android's zoom. */
 @Composable
 fun DialogSoftOpen() {
