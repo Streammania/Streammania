@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -77,6 +78,19 @@ private val ROW_HEIGHT = 48.dp
 /** Compact rows fit about ten channels on a TV instead of seven. */
 internal val COMPACT_ROW_HEIGHT = 31.dp
 internal val ROW_GAP = 3.dp
+private val TIME_HEADER_HEIGHT = 34.dp
+
+/** How much of the screen the guide over live TV takes. */
+private const val PLAYER_GUIDE_HEIGHT = 0.71f
+
+/**
+ * Keeps the row you're on [lead] pixels down its list, a whole number of rows, so none is ever cut
+ * in half. (Android TV's own way is a third of the way down, wherever that falls.)
+ */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+private class WholeRows(private val lead: Int) : androidx.compose.foundation.gestures.BringIntoViewSpec {
+    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float = offset - lead
+}
 
 internal data class GuideFocus(val channel: Channel, val programme: Programme?)
 
@@ -365,7 +379,7 @@ internal fun guideKey(
 /** The top of the guide: the highlighted programme, big, with its time and how far through it is. */
 @Composable
 internal fun GuideInfo(focus: GuideFocus?, now: Long, lines: Int = if (Txt.scale > 1.2f) 1 else 2) {
-    Column(Modifier.fillMaxSize().padding(top = 6.dp)) {
+    Column(Modifier.fillMaxSize().padding(top = 3.dp)) {
         if (focus == null) {
             Text("TV GUIDE", style = Txt.Caption.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 1.3.sp), color = Ember.Dim)
             Spacer(Modifier.height(4.dp))
@@ -385,39 +399,29 @@ internal fun GuideInfo(focus: GuideFocus?, now: Long, lines: Int = if (Txt.scale
             return
         }
         val p = focus.programme
-        val ch = focus.channel
-        Text(
-            (if (ch.num > 0) "${ch.num}  ·  " else "") + channelParts(ch.name).first.uppercase(),
-            style = Txt.Caption.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 1.3.sp),
-            color = Ember.Text,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Spacer(Modifier.height(4.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                p?.title ?: ch.name,
-                style = Txt.LargeTitle,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false),
-            )
+        // As on the live bar: LIVE and the channel small on top, what's on in big letters under them.
+        // (No provider number, which is often five digits.)
+        val name = channelParts(focus.channel.name).first
+        Row(Modifier.height(20.dp * Txt.scale), verticalAlignment = Alignment.CenterVertically) {
             if (p != null && p.isLive(now)) {
-                Spacer(Modifier.width(12.dp))
                 LiveTag()
+                Spacer(Modifier.width(10.dp))
             }
+            // With nothing in the guide the channel is the title, so it isn't said twice.
+            if (p != null) Text(name, style = Txt.Label, color = Ember.Text.copy(alpha = 0.82f), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(3.dp))
+        Text(p?.title ?: name, style = Txt.LargeTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Spacer(Modifier.height(5.dp))
         if (p == null) {
             Text("No guide information for this channel", style = Txt.Label, color = Ember.Dim)
             return
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            val left = ((p.end - now) / 60).toInt()
             val timing = when {
-                p.isLive(now) -> "${formatClock(p.start)} – ${formatClock(p.end)}  ·  $left min left"
+                p.isLive(now) -> "${formatClock(p.start)} – ${formatClock(p.end)}  ·  ${leftLabel((p.end - now + 59) / 60)}"
                 p.end <= now -> "${formatDay(p.start, now)}  ${formatClock(p.start)} – ${formatClock(p.end)}"
-                else -> "${formatDay(p.start, now)}  ${formatClock(p.start)} – ${formatClock(p.end)}  ·  ${((p.end - p.start) / 60)} min"
+                else -> "${formatDay(p.start, now)}  ${formatClock(p.start)} – ${formatClock(p.end)}  ·  ${lengthLabel((p.end - p.start) / 60)}"
             }
             Text(timing, style = Txt.Label, color = Ember.Dim, maxLines = 1)
             if (p.isLive(now)) {
@@ -462,7 +466,7 @@ internal fun TimeHeader(
     showGroup: Boolean = true,
     channelColumn: Dp = CHANNEL_COLUMN,
 ) {
-    Box(Modifier.fillMaxWidth().height(34.dp)) {
+    Box(Modifier.fillMaxWidth().height(TIME_HEADER_HEIGHT)) {
         val today = startOfDay(windowStart) == startOfDay(now)
         if (showChips) Row(
             Modifier.width(channelColumn - 10.dp).fillMaxHeight(),
@@ -562,6 +566,8 @@ internal fun GuideRow(
     channelColumn: Dp = CHANNEL_COLUMN,
     /** The quality shown beside the name; worked out from the name when not given. */
     tag: String? = channelParts(channel.name).second,
+    /** The channel on the screen now: a white dot at the end of its name. */
+    playing: Boolean = false,
 ) {
     // Once a row has needed the whole guide it keeps it, so scrolling back doesn't reload it.
     var full by remember { mutableStateOf(false) }
@@ -590,17 +596,25 @@ internal fun GuideRow(
             // The name without "FHD :" and the like, with the quality as a small frosted tag.
             Text(
                 channelParts(channel.name).first,
-                style = Txt.Label.copy(fontSize = if (compact) 13.tsp else 14.tsp),
+                style = Txt.Label.copy(fontSize = if (compact) 13.tsp else 14.tsp, fontWeight = if (playing) FontWeight.Bold else FontWeight.Medium),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false),
+                modifier = Modifier.weight(1f, fill = playing),
             )
             if (tag != null) {
                 Spacer(Modifier.width(6.dp))
                 ChannelQualityTag(tag)
             }
+            if (playing) {
+                Spacer(Modifier.width(8.dp))
+                Box(Modifier.size(7.dp).clip(CircleShape).background(Color.White))
+            }
         }
         Box(Modifier.width(gridWidth).fillMaxHeight()) {
+            // The red line for now goes under the blocks, so it never runs through a programme's name.
+            if (now in windowStart until windowEnd) {
+                Box(Modifier.offset(x = dpPerMinute * ((now - windowStart) / 60f)).width(1.dp).fillMaxHeight().background(Ember.Live.copy(alpha = 0.8f)))
+            }
             val visible = programmes.orEmpty().filter { it.end > windowStart && it.start < windowEnd }
             // One place draws every block, and the "Loading…" block shares its key with the programme
             // on now. So when the listings arrive, the block you're on turns into that programme
@@ -640,10 +654,6 @@ internal fun GuideRow(
                         onLongClick = if (p != null) ({ onLongPick(p) }) else null,
                     )
                 }
-            }
-            if (now in windowStart until windowEnd) {
-                val nowOffset = dpPerMinute * ((now - windowStart) / 60f)
-                Box(Modifier.offset(x = nowOffset).width(1.5.dp).fillMaxHeight().background(Ember.Live.copy(alpha = 0.7f)))
             }
         }
     }
@@ -921,6 +931,7 @@ internal fun ProgrammeDialog(vm: AppViewModel, focus: GuideFocus, channels: List
  * floats over the lower part of it in a frosted panel, with the highlighted programme's details at
  * the top of the panel. OK on something airing switches to it.
  */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun PlayerGuide(
     vm: AppViewModel,
@@ -931,6 +942,8 @@ fun PlayerGuide(
     /** The group shown, and how to change it (the group button at the top left, like the main guide). */
     groupId: String? = null,
     onGroupPicked: ((String) -> Unit)? = null,
+    /** Which of [channels] is on the screen, or -1 when it isn't one of these. */
+    playing: Int = current,
 ) {
     val repo = vm.repo ?: return
     var pickingGroup by remember { mutableStateOf(false) }
@@ -947,7 +960,7 @@ fun PlayerGuide(
     var details by remember { mutableStateOf<GuideFocus?>(null) }
     val windowStart = (now / 1800) * 1800 + step * 1800L
     val windowEnd = windowStart + WINDOW_MINUTES * 60
-    val state = androidx.compose.foundation.lazy.rememberLazyListState(initialFirstVisibleItemIndex = (current - 4).coerceAtLeast(0))
+    val state = androidx.compose.foundation.lazy.rememberLazyListState(initialFirstVisibleItemIndex = (current - 2).coerceAtLeast(0))
     BackHandler(enabled = details == null && !pickingGroup) { if (step != 0) step = 0 else onClose() }
     BackHandler(enabled = pickingGroup) { pickingGroup = false }
 
@@ -962,9 +975,10 @@ fun PlayerGuide(
             Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .fillMaxHeight(0.68f)
+                .fillMaxHeight(PLAYER_GUIDE_HEIGHT)
                 .padding(start = 28.dp, end = 28.dp, bottom = 22.dp)
-                .liquidGlass(RoundedCornerShape(28.dp), Color(0xE61B1B21))
+                // Liquid Glass, but deep: bright pictures and scores behind it stay out of the names.
+                .liquidGlass(RoundedCornerShape(28.dp), Color(0xF4141418))
                 .padding(start = 20.dp, end = 20.dp, top = 14.dp)
         ) {
             Box(Modifier.fillMaxWidth().height(114.dp * Txt.scale)) { GuideInfo(focus, now, lines = 1) }
@@ -972,6 +986,15 @@ fun PlayerGuide(
             BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
                 val gridWidth = maxWidth - CHANNEL_COLUMN
                 val dpPerMinute = gridWidth / WINDOW_MINUTES
+                // As many whole rows as fit, stretched to fill the space exactly (in whole pixels).
+                val density = androidx.compose.ui.platform.LocalDensity.current
+                val gapPx = with(density) { ROW_GAP.roundToPx() }
+                val space = with(density) { (maxHeight - TIME_HEADER_HEIGHT - 14.dp).roundToPx() }
+                val fit = ((space + gapPx) / (with(density) { (COMPACT_ROW_HEIGHT * Txt.scale).roundToPx() } + gapPx)).coerceIn(2, 9)
+                val rowPx = ((space + gapPx) / fit - gapPx).coerceAtLeast(1)
+                val rowHeight = with(density) { rowPx.toDp() }
+                val listHeight = with(density) { (fit * rowPx + (fit - 1) * gapPx).toDp() }
+                val wholeRows = remember(rowPx, gapPx, fit) { WholeRows(((fit - 1) / 2) * (rowPx + gapPx)) }
                 Column(Modifier.fillMaxSize()) {
                     TimeHeader(
                         windowStart, dpPerMinute, now, groupName,
@@ -980,19 +1003,24 @@ fun PlayerGuide(
                         onFocusHeader = {},
                         showChips = onGroupPicked != null,
                     )
+                    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides wholeRows) {
                     LazyColumn(
                         state = state,
-                        contentPadding = PaddingValues(top = 2.dp, bottom = 24.dp),
                         verticalArrangement = Arrangement.spacedBy(ROW_GAP),
                         modifier = Modifier
-                            .fillMaxSize()
+                            .padding(top = 2.dp)
+                            .fillMaxWidth()
+                            .height(listHeight)
                             .onPreviewKeyEvent { ev -> guideKey(ev, focus?.programme, windowStart, windowEnd, step, onStep = { step = it.coerceIn(-MAX_STEPS, MAX_STEPS) }) },
                     ) {
                         itemsIndexed(channels, key = { i, ch -> "$i-${ch.streamId}" }) { i, ch ->
                             GuideRow(
                                 repo = repo,
                                 channel = ch,
-                                rowHeight = COMPACT_ROW_HEIGHT,
+                                // Only 4K is worth pointing out here; the room goes to the names.
+                                tag = channelParts(ch.name).second?.takeIf { it == "4K" },
+                                playing = i == playing,
+                                rowHeight = rowHeight,
                                 compact = true,
                                 wantFull = step != 0,
                                 windowStart = windowStart,
@@ -1008,6 +1036,7 @@ fun PlayerGuide(
                                 autoFocusLive = i == current,
                             )
                         }
+                    }
                     }
                 }
             }
@@ -1030,7 +1059,7 @@ fun PlayerGuide(
             }
             Column(
                 Modifier
-                    .fillMaxHeight(0.68f)
+                    .fillMaxHeight(PLAYER_GUIDE_HEIGHT)
                     .padding(start = 28.dp, bottom = 22.dp)
                     .width(300.dp)
                     .liquidGlass(RoundedCornerShape(28.dp), Color(0xF51B1B21))

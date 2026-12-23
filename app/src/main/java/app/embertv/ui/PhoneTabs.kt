@@ -310,7 +310,7 @@ private fun PhoneGuideInfo(focus: GuideFocus?, now: Long, onWatch: () -> Unit, o
         Spacer(Modifier.height(3.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             val timing = if (live) {
-                "${formatClock(p.start)} – ${formatClock(p.end)}  ·  ${(p.end - now) / 60} min left"
+                "${formatClock(p.start)} – ${formatClock(p.end)}  ·  ${leftLabel((p.end - now + 59) / 60)}"
             } else {
                 "${formatDay(p.start, now)}  ${formatClock(p.start)} – ${formatClock(p.end)}"
             }

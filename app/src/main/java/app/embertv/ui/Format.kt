@@ -209,4 +209,11 @@ fun channelsOnce(channels: List<app.embertv.data.Channel>, qualityChoice: String
     combineChannelQualities(channels, qualityChoice, combine).map { it.channel }
 
 /** "2h 31m left", or "24 min left" for under an hour. */
-fun leftLabel(mins: Long): String = if (mins >= 60) "${mins / 60}h ${mins % 60}m left" else "${mins.coerceAtLeast(1)} min left"
+fun leftLabel(mins: Long): String = lengthLabel(mins.coerceAtLeast(1)) + " left"
+
+/** "2h 31m", "2h", or "24 min" for under an hour. */
+fun lengthLabel(mins: Long): String = when {
+    mins < 60 -> "$mins min"
+    mins % 60 == 0L -> "${mins / 60}h"
+    else -> "${mins / 60}h ${mins % 60}m"
+}

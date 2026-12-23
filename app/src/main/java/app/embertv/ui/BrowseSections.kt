@@ -192,7 +192,7 @@ private fun ProgrammeShelf(
                                 }
                                 if (live || catchup) Spacer(Modifier.width(6.dp))
                                 Text(
-                                    if (live) "${(p.end - now) / 60} min left" else "${formatDay(p.start, now)} ${formatClock(p.start)}",
+                                    if (live) leftLabel((p.end - now + 59) / 60) else "${formatDay(p.start, now)} ${formatClock(p.start)}",
                                     style = Txt.Caption,
                                     color = if (focused) Color(0xFF444448) else Ember.Dim,
                                     maxLines = 1,

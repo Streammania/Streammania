@@ -1398,7 +1398,7 @@ private fun rememberBackdrop(repo: Repository, e: app.embertv.data.HistoryEntry)
 private fun timeLeft(e: app.embertv.data.HistoryEntry): String? {
     if (e.durationMs <= 0 || e.positionMs <= 0) return null
     val mins = ((e.durationMs - e.positionMs) / 60_000L).coerceAtLeast(1L)
-    return if (mins >= 60) "${mins / 60} hr ${mins % 60} min left" else "$mins min left"
+    return leftLabel(mins)
 }
 
 private fun openDetails(vm: AppViewModel, e: app.embertv.data.HistoryEntry) {

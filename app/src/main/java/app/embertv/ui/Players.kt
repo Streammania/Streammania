@@ -1014,6 +1014,7 @@ fun LivePlayerScreen(vm: AppViewModel, channelsIn: List<Channel>, startIndex: In
                 onClose = { guideOpen = false },
                 groupId = groupId,
                 onGroupPicked = { guideGroup = it },
+                playing = guideIndex,
             )
             }
             return@Box

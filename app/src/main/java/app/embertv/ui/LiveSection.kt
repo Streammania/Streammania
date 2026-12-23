@@ -302,7 +302,7 @@ private fun PreviewDetails(vm: AppViewModel, repo: Repository, channel: Channel)
                         Box(Modifier.size(7.dp).clip(CircleShape).background(Ember.Live))
                         Spacer(Modifier.width(6.dp))
                         Text(
-                            "${formatClock(onNow.start)} – ${formatClock(onNow.end)}  ·  ${((onNow.end - now) / 60).coerceAtLeast(1)} min left",
+                            "${formatClock(onNow.start)} – ${formatClock(onNow.end)}  ·  ${leftLabel((onNow.end - now + 59) / 60)}",
                             style = Txt.Caption.copy(fontSize = 14.tsp, fontWeight = FontWeight.Medium),
                             color = Ember.Dim,
                             maxLines = 1,
