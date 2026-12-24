@@ -33,6 +33,7 @@ import app.embertv.data.Quality
 import app.embertv.data.Versions
 import app.embertv.data.Favourite
 import app.embertv.data.HistoryEntry
+import app.embertv.data.ProgrammeArt
 import app.embertv.data.MAIN_PROFILE
 import app.embertv.data.Profile
 import app.embertv.data.Programme
@@ -4123,7 +4124,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // Runs last, so everything above is set up before the saved profile and sign-in are restored.
     init {
         DetailCache.init(getApplication<android.app.Application>().cacheDir)
-        app.embertv.data.ProgrammeArt.init(getApplication<android.app.Application>().cacheDir)
+        ProgrammeArt.init(getApplication<android.app.Application>().cacheDir)
         profiles.addAll(prefs.profiles)
         if (profiles.isEmpty()) {
             profiles.add(Profile(MAIN_PROFILE, "Me", 0))
