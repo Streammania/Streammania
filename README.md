@@ -14,7 +14,7 @@ Streammania is a player only. It has no channels, movies or series of its own, s
 ### Home
 - **Top of Home** – choose what the banner shows: the clock and weather, your teams, what you were last watching, holiday movies, or let it pick or take turns
 - **Clock backgrounds** – Christmas lights, New Year fireworks, autumn leaves, rain, snow and a night sky, by themselves or your choice
-- **Rows** – Sport, Continue Watching, Coming Up on Your Channels, New Episodes, Trending Now, Because You Watched, Your Channels, My Movies, My Series and more. Put them in order or hide them in Settings → Arrange Home
+- **Rows** – Sport, Continue Watching, Coming Up on Your Channels, New Episodes, Trending Now, Because You Watched, Your Channels, My Movies, My Series and more. Put them in order or hide them in Settings → Home → Arrange Home
 - **New episodes first** – shows with new episodes move to the front of My Series, Home's series rows and the Series tab
 
 ### Live TV
@@ -31,7 +31,7 @@ Streammania is a player only. It has no channels, movies or series of its own, s
 - **Live scores** – open them while watching, or pin one score to the corner of the screen
 
 ### Movies and series
-- **Full pages** – plot, cast, trailers and More Like This. Cast photos and suggestions need your own free TMDB key (Settings → Movie details)
+- **Full pages** – plot, cast, trailers and More Like This. Cast photos and suggestions need your own free TMDB key (Settings → Account → Movie details)
 - **Carry on where you left off** – resume points, ticks on what you've watched and the next episode by itself
 - **One poster per movie** – HD, FHD and 4K copies are grouped together, and you choose which quality to play
 
@@ -68,15 +68,15 @@ These work over your own Wi-Fi only, with Streammania open on the TV.
 
 Then open Streammania and sign in with your provider's server address, username and password.
 
-**Updates:** the app tells you when there's a new version and installs it for you, or use **Settings → Check for updates**. Your login, profiles and favourites are kept.
+**Updates:** the app tells you when there's a new version and installs it for you, or use **Settings → Help & updates**. Your login, profiles and favourites are kept.
 
 ## Remote control
 
 | Where | Button | What it does |
 |---|---|---|
 | Anywhere | OK | Select |
-| Home | Hold OK on a tile | A small menu: watch, open, mark as watched, add or remove |
-| Elsewhere | Hold OK | Add to or remove from favourites |
+| Home, Live TV, Movies, Series, Favourites and Search | Hold OK | A small menu: watch, open, mark as watched, add or remove |
+| Watching live TV | Hold OK | Add to or remove from favourites |
 | Anywhere | Back | Up to the menu, then out of the app |
 | Live TV | ▲ ▼ or CH+ / CH− | Change channel |
 | Live TV | OK | Controls |
@@ -90,16 +90,16 @@ Then open Streammania and sign in with your provider's server address, username 
 | Movies and episodes | ◀ ▶ | Skip back or forward |
 | Movies and episodes | ▼ | Options, such as sound and subtitles |
 
-On a phone, swipe up or down on live TV to change channel, tap for the controls, double-tap the sides to skip, and press and hold anything to favourite it (on Home, for a small menu).
+On a phone, swipe up or down on live TV to change channel, tap for the controls, double-tap the sides to skip, and press and hold anything for a small menu.
 
 ## If something won't play
 
-Open **Settings → More settings** and try these in order:
+Open **Settings → Help & updates** and try these in order:
 1. **Stream format**
 2. **Player identity**
 3. **Video player**, to play in VLC or another app instead
 
-For smoother motion on a TV, turn on **Match frame rate** there. On a Fire TV, also turn on **Match Original Frame Rate** in the Fire TV's own display settings, if yours has it.
+For smoother motion on a TV, turn on **Match frame rate** in **Settings → Playing**. On a Fire TV, also turn on **Match Original Frame Rate** in the Fire TV's own display settings, if yours has it.
 
 ## Your privacy
 

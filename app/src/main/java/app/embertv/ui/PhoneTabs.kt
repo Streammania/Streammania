@@ -136,7 +136,9 @@ fun PhoneLiveTab(vm: AppViewModel) {
                                 isFavourite = vm.favKeys.contains(favouriteKey(ContentType.LIVE, ch.streamId)),
                                 onFocused = {},
                                 onClick = { vm.push(Screen.PlayLive(channels, index)) },
-                                onLongClick = { vm.toggleFavourite(vm.favouriteOf(ch)) },
+                                onLongClick = {
+                                    vm.holdChannel(ch, "live:$categoryId:${ch.streamId}", emptyList()) { vm.push(Screen.PlayLive(channels, index)) }
+                                },
                             )
                         }
                     }
@@ -630,7 +632,7 @@ fun PhoneMoviesTab(vm: AppViewModel) {
                                 favourite = vm.favKeys.contains(favouriteKey(ContentType.MOVIE, m.streamId)),
                                 opens = Screen.MovieDetail(m),
                                 onClick = { vm.push(Screen.MovieDetail(m)) },
-                                onLongClick = { vm.toggleFavourite(vm.favouriteOf(m)) },
+                                onLongClick = { vm.holdMovie(m, "movie:$categoryId:${m.streamId}") },
                             )
                         }
                     }
@@ -682,7 +684,7 @@ fun PhoneSeriesTab(vm: AppViewModel) {
                                 favourite = vm.favKeys.contains(favouriteKey(ContentType.SERIES, s.seriesId)),
                                 opens = Screen.SeriesDetail(s),
                                 onClick = { vm.push(Screen.SeriesDetail(s)) },
-                                onLongClick = { vm.toggleFavourite(vm.favouriteOf(s)) },
+                                onLongClick = { vm.holdSeries(s, "series:$categoryId:${s.seriesId}") },
                             )
                         }
                     }

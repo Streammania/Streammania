@@ -168,7 +168,7 @@ fun VersionPickerDialog(vm: AppViewModel, choice: VersionChoice) {
             }
             Spacer(Modifier.height(14.dp))
             Text(
-                "To always play one quality without asking, choose it in Settings under Quality to play.",
+                "To always play one quality without asking, choose it in Settings, under Playing.",
                 style = Txt.Caption,
                 color = Ember.Faint,
                 textAlign = TextAlign.Center,

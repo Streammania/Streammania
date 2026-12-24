@@ -128,6 +128,13 @@ fun HomeScreen(vm: AppViewModel) {
     // On Home the menu floats over the picture, which runs right up to the top as on Apple TV.
     val overHome = vm.tab == Tabs.HOME
     val homeEntry = remember { HomeEntry() }
+    val settingsEntry = remember { FocusRequester() }
+    // Home and Settings say where Down goes; on the other pages it's whatever is below.
+    fun enterPage(): Boolean = when (vm.tab) {
+        Tabs.HOME -> homeEntry.enter()
+        Tabs.SETTINGS -> runCatching { settingsEntry.requestFocus(); true }.getOrDefault(false)
+        else -> false
+    }
     val density = androidx.compose.ui.platform.LocalDensity.current
     var barHeightPx by remember { mutableIntStateOf(with(density) { TV_MENU_SPACE.roundToPx() }) }
     val topBar: @Composable () -> Unit = {
@@ -137,10 +144,10 @@ fun HomeScreen(vm: AppViewModel) {
                 .fillMaxWidth()
                 // Down from the menu on Home goes into the page (see HomeEntry).
                 .onPreviewKeyEvent { ev ->
-                    if (vm.tab == Tabs.HOME &&
+                    if ((vm.tab == Tabs.HOME || vm.tab == Tabs.SETTINGS) &&
                         ev.type == androidx.compose.ui.input.key.KeyEventType.KeyDown &&
                         ev.nativeKeyEvent.keyCode == android.view.KeyEvent.KEYCODE_DPAD_DOWN
-                    ) homeEntry.enter() else false
+                    ) enterPage() else false
                 }
                 .padding(start = 40.dp, end = 40.dp, top = 22.dp, bottom = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -170,7 +177,7 @@ fun HomeScreen(vm: AppViewModel) {
                                 focusedTab = -1
                             }
                         },
-                        onClick = { if (!(vm.tab == Tabs.HOME && homeEntry.enter())) focusManager.moveFocus(FocusDirection.Down) },
+                        onClick = { if (!enterPage()) focusManager.moveFocus(FocusDirection.Down) },
                     )
                 }
                 }
@@ -212,7 +219,7 @@ fun HomeScreen(vm: AppViewModel) {
                 Tabs.SERIES -> SeriesSection(vm)
                 Tabs.FAVOURITES -> FavouritesSection(vm)
                 Tabs.SEARCH -> SearchSection(vm)
-                else -> SettingsSection(vm)
+                else -> SettingsSection(vm, settingsEntry)
             }
         }
     }

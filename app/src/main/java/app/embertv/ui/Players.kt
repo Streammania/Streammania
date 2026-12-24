@@ -494,7 +494,7 @@ private fun describe(e: PlaybackException): String = when (e.errorCode) {
     PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED,
     PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED,
     PlaybackException.ERROR_CODE_PARSING_MANIFEST_MALFORMED ->
-        "This stream's format isn't supported. Try switching the stream format in Settings."
+        "This stream's format isn't supported. Try switching the stream format in Settings, under Help & updates."
     PlaybackException.ERROR_CODE_DECODER_INIT_FAILED,
     PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED ->
         "This TV can't decode this stream's video or audio."
@@ -654,7 +654,7 @@ fun LivePlayerScreen(vm: AppViewModel, channelsIn: List<Channel>, startIndex: In
     fun cantRewind() {
         vm.notify(
             when {
-                !vm.timeshiftOn -> "Turn on Pause & rewind live TV in Settings"
+                !vm.timeshiftOn -> "Turn on Pause & rewind live TV in Settings, under Playing"
                 else -> "This channel doesn't have catch-up, so it can't rewind"
             }
         )

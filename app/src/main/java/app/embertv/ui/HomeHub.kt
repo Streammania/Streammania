@@ -760,7 +760,6 @@ fun HomeSection(vm: AppViewModel) {
     val feedState by rememberHomeFeed(vm, repo)
     var arranging by remember { mutableStateOf(false) }
     if (arranging) ArrangeHomeDialog(vm) { arranging = false }
-    HoldMenuDialog(vm)
     // Apple TV style: the top bar tucks away once you're browsing the rows below the banner.
     val homeList = vm.home.list("tv")
     // Even a little way down counts: the menu floats over the banner, so it steps aside as soon as
@@ -847,7 +846,6 @@ fun PhoneHomeTab(vm: AppViewModel) {
     val pad = LocalContentPadding.current
     var arranging by remember { mutableStateOf(false) }
     if (arranging) ArrangeHomeDialog(vm) { arranging = false }
-    HoldMenuDialog(vm)
     val f = feedState
     val feed = when (f) {
         is LoadResult.Ok -> f.value

@@ -206,6 +206,7 @@ fun EmberApp(vm: AppViewModel, isTv: Boolean) {
                 if (vm.repo != null && !vm.pickingProfile) {
                     TeamAlertBanner(vm)
                     vm.findingMatch?.let { MatchFinderDialog(vm, it) }
+                    HoldMenuDialog(vm)
                 }
 
                 // Just signed in: a moment with the logo, then Home fades in.

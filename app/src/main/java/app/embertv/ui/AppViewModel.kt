@@ -301,7 +301,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         notify(if (on) "Marked as watched" else "Marked as not watched")
     }
 
-    /** The menu open over Home after holding OK on a tile, and where that tile is. */
+    /** Which section of Settings is showing on a TV, and which page is open on a phone (none: the list). */
+    var settingsSection by mutableStateOf(SettingsPage.ACCOUNT)
+    var settingsPage by mutableStateOf<SettingsPage?>(null)
+
+    /** The menu open after holding OK on a tile, and where that tile is. */
     var holdMenu by mutableStateOf<HoldMenu?>(null)
     var holdFrom: androidx.compose.ui.geometry.Rect? = null
     /** Goes up when a Home row's last tile is taken away, so the highlight can be put somewhere. */
@@ -391,10 +395,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         reloadToken++
     }
 
-    fun cycleQualityChoice() {
-        val steps = listOf("ask", "best", "FHD", "HD")
-        qualityChoice = steps[(steps.indexOf(qualityChoice) + 1) % steps.size]
-        prefs.qualityChoice = qualityChoice
+    fun chooseQuality(id: String) {
+        qualityChoice = id
+        prefs.qualityChoice = id
     }
 
     @Suppress("UNCHECKED_CAST")
@@ -602,14 +605,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             else -> "Automatic"
         }
 
-    fun cycleHdrHint() {
-        hdrHint = when (hdrHint) {
-            "auto" -> "hlg"
-            "hlg" -> "hdr10"
-            "hdr10" -> "off"
-            else -> "auto"
-        }
-        prefs.hdrHint = hdrHint
+    fun chooseHdrHint(id: String) {
+        hdrHint = id
+        prefs.hdrHint = id
     }
 
     fun toggleMatchFrameRate() {
@@ -2303,11 +2301,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Steps through Normal, Large and Extra large text. */
-    fun cycleTextSize() {
-        val i = TEXT_SIZES.indexOfFirst { kotlin.math.abs(it.second - Txt.scale) < 0.01f }
-        val next = TEXT_SIZES[(i + 1) % TEXT_SIZES.size].second
-        Txt.scale = next
-        prefs.textScale = next
+    fun chooseTextSize(size: Float) {
+        Txt.scale = size
+        prefs.textScale = size
     }
 
     val textSizeLabel: String
@@ -2391,7 +2387,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             .sortedByDescending { tagRank(channelParts(it.name).second) }
     }
 
-    /** Show a channel's FHD, HD and SD copies as one (Settings → Show each channel once). */
+    /** Show a channel's FHD, HD and SD copies as one (Settings → Channels & guide → Show each channel once). */
     var channelsOnce by mutableStateOf(prefs.channelsOnce)
         private set
 
@@ -2450,9 +2446,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             else -> "Turn with phone"
         }
 
-    fun cycleScreenDirection() {
-        screenDirection = (screenDirection + 1) % 3
-        prefs.screenDirection = screenDirection
+    fun chooseScreenDirection(direction: Int) {
+        screenDirection = direction
+        prefs.screenDirection = direction
     }
 
     fun toggleAutoplayNext() {
@@ -2794,16 +2790,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         prefs.favourites = favourites.toList()
     }
 
-    /**
-     * Held on something in a list of favourites: it leaves the list, so the highlight goes to the
-     * one after it (or before, at the end), or back to the category when that was the last.
-     */
-    fun takeOutOfFavourites(f: Favourite, keys: List<String>, at: Int, category: String) {
-        toggleFavourite(f)
-        restoreClaimed = false
-        restoreFocusKey = keys.getOrNull(at + 1) ?: keys.getOrNull(at - 1) ?: category
-    }
-
     fun favouriteOf(c: Channel) = Favourite(ContentType.LIVE, c.streamId, c.name, c.icon, c.categoryId, "", c.num)
     fun favouriteOf(m: Movie) = Favourite(ContentType.MOVIE, m.streamId, m.name, m.poster, m.categoryId, m.ext)
     fun favouriteOf(s: Series) = Favourite(ContentType.SERIES, s.seriesId, s.name, s.cover, s.categoryId)
@@ -2859,17 +2845,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (announce) notify("Picture: ${PICTURE_MODES[m]}")
     }
 
-    fun cyclePicture(announce: Boolean = true) = setPicture((pictureMode + 1) % 3, announce)
 
     var startOn by mutableStateOf(prefs.startOn)
         private set
     private var startupApplied = false
 
-    fun cycleStartOn() {
-        val steps = listOf("home", "last", "guide")
-        val next = steps[(steps.indexOf(startOn) + 1) % steps.size]
-        startOn = next
-        prefs.startOn = next
+    fun chooseStartOn(id: String) {
+        startOn = id
+        prefs.startOn = id
     }
 
     fun startOnLabel(): String = when (startOn) {
@@ -2894,11 +2877,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun cycleScreensaver() {
-        val steps = listOf(3, 5, 10, 0)
-        val next = steps[(steps.indexOf(screensaverMinutes) + 1) % steps.size]
-        screensaverMinutes = next
-        prefs.screensaverMinutes = next
+    fun chooseScreensaver(minutes: Int) {
+        screensaverMinutes = minutes
+        prefs.screensaverMinutes = minutes
     }
 
     /** The film or show the screensaver is showing (a Movie or Series), for OK to open. */

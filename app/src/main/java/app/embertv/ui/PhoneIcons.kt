@@ -371,6 +371,21 @@ object EmberIcons {
         moveTo(19f, 5f); lineTo(19f, 19f); lineTo(9f, 12f); close()
     }
 
+    val Person = outline("person") {
+        circle(12f, 8.2f, 3.8f)
+        moveTo(4.8f, 20f)
+        arcTo(7.2f, 6.2f, 0f, false, true, 19.2f, 20f)
+    }
+
+    /** A question mark in a circle, for help. */
+    val Help = outline("help") {
+        circle(12f, 12f, 9f)
+        moveTo(9.5f, 9.8f)
+        arcTo(2.6f, 2.6f, 0f, true, true, 12.9f, 12.2f)
+        arcTo(1.6f, 1.6f, 0f, false, false, 12f, 13.7f)
+        moveTo(12f, 16.9f); lineTo(12f, 17f)
+    }
+
     val Bell = outline("bell") {
         moveTo(6f, 16.5f); lineTo(6f, 11f)
         arcTo(6f, 6f, 0f, false, true, 18f, 11f)

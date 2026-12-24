@@ -38,7 +38,7 @@ import app.embertv.data.Series
 class HoldOption(val title: String, val icon: ImageVector, val leaves: Boolean = false, val run: () -> Unit)
 
 /**
- * What holding OK on a tile on Home offers, like Apple TV's own little menu. [key] is the tile, and
+ * What holding OK on a tile offers, like Apple TV's own little menu. [key] is the tile, and
  * [next] the one beside it, where the highlight goes if the tile leaves its row.
  */
 class HoldMenu(val title: String, val key: String, val next: String?, val options: List<HoldOption>)
@@ -69,12 +69,15 @@ fun AppViewModel.holdHistory(e: HistoryEntry, keys: List<String>) {
     )
 }
 
-/** [mine] on the My Movies row, which a movie leaves when it's taken off the list. */
-fun AppViewModel.holdMovie(m: Movie, key: String, keys: List<String> = emptyList(), mine: Boolean = false) {
+/**
+ * [mine] in a list of My Movies, which a movie leaves when it's taken off. [otherwise] is where the
+ * highlight goes if it was the only one.
+ */
+fun AppViewModel.holdMovie(m: Movie, key: String, keys: List<String> = emptyList(), mine: Boolean = false, otherwise: String? = null) {
     val fav = favouriteOf(m)
     val watched = movieWatched(m)
     holdMenu = HoldMenu(
-        m.name, key, beside(keys, key),
+        m.name, key, beside(keys, key) ?: otherwise,
         listOf(
             HoldOption("Go to movie", EmberIcons.Movies) { push(Screen.MovieDetail(m)) },
             myListOption(fav, mine),
@@ -83,9 +86,9 @@ fun AppViewModel.holdMovie(m: Movie, key: String, keys: List<String> = emptyList
     )
 }
 
-fun AppViewModel.holdSeries(s: Series, key: String, keys: List<String> = emptyList(), mine: Boolean = false, fresh: Boolean = false) {
+fun AppViewModel.holdSeries(s: Series, key: String, keys: List<String> = emptyList(), mine: Boolean = false, fresh: Boolean = false, otherwise: String? = null) {
     holdMenu = HoldMenu(
-        s.name, key, beside(keys, key),
+        s.name, key, beside(keys, key) ?: otherwise,
         listOfNotNull(
             HoldOption("Go to series", EmberIcons.Series) { push(Screen.SeriesDetail(s)) },
             myListOption(favouriteOf(s), mine),
@@ -107,11 +110,12 @@ fun AppViewModel.holdChannel(
     keys: List<String>,
     leavesWhenAdded: Boolean = false,
     leavesWhenRemoved: Boolean = false,
+    otherwise: String? = null,
     watch: () -> Unit,
 ) {
     val on = isFavourite(ContentType.LIVE, c.streamId)
     holdMenu = HoldMenu(
-        channelParts(c.name).first, key, beside(keys, key),
+        channelParts(c.name).first, key, beside(keys, key) ?: otherwise,
         listOf(
             HoldOption("Watch", EmberIcons.Play, run = watch),
             HoldOption(
@@ -179,10 +183,19 @@ fun HoldMenuDialog(vm: AppViewModel) {
                     x = (c.maxWidth - card.width) / 2
                     y = (c.maxHeight - card.height) / 2
                 } else {
-                    // To the right of the tile when it fits, or else to its left.
+                    // To the right of the tile when it fits, or else to its left; for a wide row,
+                    // under its end, or over it near the bottom of the screen.
                     val right = from.right.toInt() + gap
-                    x = if (right + card.width + edge <= c.maxWidth) right else from.left.toInt() - gap - card.width
-                    y = from.top.toInt()
+                    val left = from.left.toInt() - gap - card.width
+                    val under = from.bottom.toInt() + gap / 2
+                    when {
+                        right + card.width + edge <= c.maxWidth -> { x = right; y = from.top.toInt() }
+                        left >= edge -> { x = left; y = from.top.toInt() }
+                        else -> {
+                            x = from.right.toInt() - card.width
+                            y = if (under + card.height + edge <= c.maxHeight) under else from.top.toInt() - gap / 2 - card.height
+                        }
+                    }
                 }
                 card.place(
                     x.coerceIn(edge, maxOf(edge, c.maxWidth - card.width - edge)),

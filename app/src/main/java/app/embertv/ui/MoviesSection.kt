@@ -140,7 +140,7 @@ private fun MovieGrid(vm: AppViewModel, repo: Repository, categoryId: String, gr
                             SortChip(sortName(vm.movieSort), "movie:$categoryId:sort") { vm.cycleMovieSort() }
                         }
                     }
-                    itemsIndexed(sorted, key = { i, _ -> sortedKeys[i] }) { i, m ->
+                    itemsIndexed(sorted, key = { i, _ -> sortedKeys[i] }) { _, m ->
                         PosterCard(
                             // The year goes underneath, with the rating, rather than in the title.
                             title = m.name.replace(TRAILING_YEAR, ""),
@@ -153,8 +153,9 @@ private fun MovieGrid(vm: AppViewModel, repo: Repository, categoryId: String, gr
                             opens = Screen.MovieDetail(m),
                             onClick = { vm.push(Screen.MovieDetail(m)) },
                             onLongClick = {
-                                if (categoryId != FAVOURITES) vm.toggleFavourite(vm.favouriteOf(m))
-                                else vm.takeOutOfFavourites(vm.favouriteOf(m), sorted.map { "movie:$categoryId:${it.streamId}" }, i, "movies:cat:$categoryId")
+                                val mine = categoryId == FAVOURITES
+                                val keys = if (mine) sorted.map { "movie:$categoryId:${it.streamId}" } else emptyList()
+                                vm.holdMovie(m, "movie:$categoryId:${m.streamId}", keys, mine, otherwise = "movies:cat:$categoryId")
                             },
                         )
                     }

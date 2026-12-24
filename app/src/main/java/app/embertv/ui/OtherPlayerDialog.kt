@@ -99,7 +99,7 @@ fun PlayerPickerDialog(
             }
             if (!includeBuiltIn && players.isNotEmpty()) {
                 Spacer(Modifier.height(12.dp))
-                Text("To always use one, choose it in Settings → Video player.", style = Txt.Caption, color = Ember.Faint)
+                Text("To always use one, choose it in Settings → Help & updates.", style = Txt.Caption, color = Ember.Faint)
             }
         }
     }

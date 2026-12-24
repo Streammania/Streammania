@@ -18,7 +18,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -127,7 +127,7 @@ private fun SeriesGrid(vm: AppViewModel, repo: Repository, categoryId: String, g
                             SortChip(seriesSortName(vm.seriesSort), "series:$categoryId:sort") { vm.cycleSeriesSort() }
                         }
                     }
-                    itemsIndexed(sorted, key = { _, s -> s.seriesId }) { i, s ->
+                    gridItems(sorted, key = { it.seriesId }) { s ->
                         PosterCard(
                             title = s.name,
                             image = s.cover,
@@ -140,8 +140,9 @@ private fun SeriesGrid(vm: AppViewModel, repo: Repository, categoryId: String, g
                             opens = Screen.SeriesDetail(s),
                             onClick = { vm.push(Screen.SeriesDetail(s)) },
                             onLongClick = {
-                                if (categoryId != FAVOURITES) vm.toggleFavourite(vm.favouriteOf(s))
-                                else vm.takeOutOfFavourites(vm.favouriteOf(s), sorted.map { "series:$categoryId:${it.seriesId}" }, i, "series:cat:$categoryId")
+                                val mine = categoryId == FAVOURITES
+                                val keys = if (mine) sorted.map { "series:$categoryId:${it.seriesId}" } else emptyList()
+                                vm.holdSeries(s, "series:$categoryId:${s.seriesId}", keys, mine, otherwise = "series:cat:$categoryId")
                             },
                         )
                     }

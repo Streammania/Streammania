@@ -26,6 +26,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
@@ -124,8 +125,11 @@ private fun ChannelList(
                             onFocused = { onFocusChannel(ch) },
                             onClick = { vm.push(Screen.PlayLive(channels, index)) },
                             onLongClick = {
-                                if (categoryId != FAVOURITES) vm.toggleFavourite(vm.favouriteOf(ch))
-                                else vm.takeOutOfFavourites(vm.favouriteOf(ch), channels.map { "live:$categoryId:${it.streamId}" }, index, "live:cat:$categoryId")
+                                val mine = categoryId == FAVOURITES
+                                val keys = if (mine) channels.map { "live:$categoryId:${it.streamId}" } else emptyList()
+                                vm.holdChannel(ch, "live:$categoryId:${ch.streamId}", keys, leavesWhenRemoved = mine, otherwise = "live:cat:$categoryId") {
+                                    vm.push(Screen.PlayLive(channels, index))
+                                }
                             },
                         )
                     }
@@ -171,8 +175,13 @@ fun ChannelRow(
     val current = programmes?.firstOrNull { it.isLive(now) }
     val next = current?.let { c -> programmes.firstOrNull { it.start >= c.end } }
     val tvRow = LocalIsTv.current
+    val vm = LocalAppVm.current
+    val anchor = remember { HoldAnchor() }
     FocusBox(
-        modifier = Modifier.fillMaxWidth().height((if (compact) 54.dp else if (tvRow) 78.dp else 70.dp) * Txt.scale),
+        modifier = Modifier
+            .fillMaxWidth()
+            .height((if (compact) 54.dp else if (tvRow) 78.dp else 70.dp) * Txt.scale)
+            .onGloballyPositioned { anchor.at = it },
         focusKey = focusKey,
         shape = RoundedCornerShape(16.dp),
         focusedScale = 1.02f,
@@ -181,7 +190,10 @@ fun ChannelRow(
         glassEdge = false,
         onFocusChange = { if (it) onFocused() },
         onClick = onClick,
-        onLongClick = onLongClick,
+        onLongClick = {
+            vm.holdFrom = anchor.bounds()
+            onLongClick()
+        },
     ) { focused ->
         val phone = !LocalIsTv.current
         // The row you're on turns white, so its text turns dark.
@@ -254,7 +266,7 @@ private fun ChannelPreview(vm: AppViewModel, repo: Repository, channel: Channel?
         }
         Spacer(Modifier.weight(1f))
         Box(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
-            RemoteHints(listOf(Hint("OK", "Watch"), Hint("HOLD OK", "Favourite")))
+            RemoteHints(listOf(Hint("OK", "Watch"), Hint("HOLD OK", "More")))
         }
     }
 }

@@ -88,8 +88,31 @@ private const val PLAYER_GUIDE_HEIGHT = 0.71f
  * in half. (Android TV's own way is a third of the way down, wherever that falls.)
  */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
-private class WholeRows(private val lead: Int) : androidx.compose.foundation.gestures.BringIntoViewSpec {
+internal class WholeRows(private val lead: Int) : androidx.compose.foundation.gestures.BringIntoViewSpec {
     override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float = offset - lead
+}
+
+/** How tall the guide's rows and its list are, so only whole rows ever show. */
+private class RowFit(val rowHeight: Dp, val listHeight: Dp, val scrolling: WholeRows)
+
+/**
+ * As many whole rows as fit under the times, at least [smallest] tall and stretched to fill [full]
+ * exactly (in whole pixels). The list is as many of those as fit in [space], the room there is now.
+ */
+@Composable
+private fun rememberRowFit(full: Dp, space: Dp, smallest: Dp): RowFit {
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    return remember(full, space, smallest, density) {
+        with(density) {
+            val gap = ROW_GAP.roundToPx()
+            val around = TIME_HEADER_HEIGHT + 14.dp
+            val all = (full - around).roundToPx() + gap
+            val most = (all / (smallest.roundToPx() + gap)).coerceIn(2, 14)
+            val row = (all / most - gap).coerceAtLeast(1)
+            val shown = (((space - around).roundToPx() + gap) / (row + gap)).coerceIn(1, most)
+            RowFit(row.toDp(), (shown * row + (shown - 1) * gap).toDp(), WholeRows(((shown - 1) / 2) * (row + gap)))
+        }
+    }
 }
 
 internal data class GuideFocus(val channel: Channel, val programme: Programme?)
@@ -128,6 +151,7 @@ fun GuideSection(vm: AppViewModel) {
     }
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun GuideGrid(
     vm: AppViewModel,
@@ -224,7 +248,9 @@ private fun GuideGrid(
                     val rows = (load as? LoadResult.Ok)?.value.orEmpty()
                     val channels = remember(rows) { rows.map { it.channel } }
                     val compact = vm.compactLists
-                    val rowHeight = if (compact) COMPACT_ROW_HEIGHT else ROW_HEIGHT
+                    // The rows' size is worked out for the full-screen guide, so they stay the same size
+                    // while the menu slides away; how many fit follows the space there is.
+                    val fullHeight = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp - 18.dp - INFO_HEIGHT - 8.dp
                     BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
                         Box(
                             Modifier
@@ -233,6 +259,8 @@ private fun GuideGrid(
                                 .focusProperties { canFocus = enterAtTop }
                                 .focusable()
                         )
+                        val fit = rememberRowFit(fullHeight, maxHeight, if (compact) COMPACT_ROW_HEIGHT else ROW_HEIGHT)
+                        val rowHeight = fit.rowHeight
                         val gridWidth = maxWidth - GUIDE_CHANNEL_COLUMN
                         val dpPerMinute = gridWidth / WINDOW_MINUTES
                         Column(Modifier.fillMaxSize()) {
@@ -260,12 +288,14 @@ private fun GuideGrid(
                             } else {
                                 val listState = vm.guide.list(categoryId)
                                 LaunchedEffect(categoryId, enterAtTop) { if (enterAtTop) runCatching { listState.scrollToItem(0) } }
+                                androidx.compose.runtime.CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides fit.scrolling) {
                                 LazyColumn(
                                     state = listState,
-                                    contentPadding = PaddingValues(top = 2.dp, bottom = 24.dp),
                                     verticalArrangement = Arrangement.spacedBy(ROW_GAP),
                                     modifier = Modifier
-                                        .fillMaxSize()
+                                        .padding(top = 2.dp)
+                                        .fillMaxWidth()
+                                        .height(fit.listHeight)
                                         .onPreviewKeyEvent { ev ->
                                             val next = categories.indexOfFirst { it.id == categoryId } + 1
                                             if (ev.type == KeyEventType.KeyDown && ev.nativeKeyEvent.keyCode == AndroidKeyEvent.KEYCODE_DPAD_DOWN &&
@@ -312,6 +342,7 @@ private fun GuideGrid(
                                             onLongPick = { p -> if (p != null) details = GuideFocus(ch, p) },
                                         )
                                     }
+                                }
                                 }
                             }
                         }
@@ -986,15 +1017,7 @@ fun PlayerGuide(
             BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
                 val gridWidth = maxWidth - CHANNEL_COLUMN
                 val dpPerMinute = gridWidth / WINDOW_MINUTES
-                // As many whole rows as fit, stretched to fill the space exactly (in whole pixels).
-                val density = androidx.compose.ui.platform.LocalDensity.current
-                val gapPx = with(density) { ROW_GAP.roundToPx() }
-                val space = with(density) { (maxHeight - TIME_HEADER_HEIGHT - 14.dp).roundToPx() }
-                val fit = ((space + gapPx) / (with(density) { (COMPACT_ROW_HEIGHT * Txt.scale).roundToPx() } + gapPx)).coerceIn(2, 9)
-                val rowPx = ((space + gapPx) / fit - gapPx).coerceAtLeast(1)
-                val rowHeight = with(density) { rowPx.toDp() }
-                val listHeight = with(density) { (fit * rowPx + (fit - 1) * gapPx).toDp() }
-                val wholeRows = remember(rowPx, gapPx, fit) { WholeRows(((fit - 1) / 2) * (rowPx + gapPx)) }
+                val fit = rememberRowFit(maxHeight, maxHeight, COMPACT_ROW_HEIGHT * Txt.scale)
                 Column(Modifier.fillMaxSize()) {
                     TimeHeader(
                         windowStart, dpPerMinute, now, groupName,
@@ -1003,14 +1026,14 @@ fun PlayerGuide(
                         onFocusHeader = {},
                         showChips = onGroupPicked != null,
                     )
-                    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides wholeRows) {
+                    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides fit.scrolling) {
                     LazyColumn(
                         state = state,
                         verticalArrangement = Arrangement.spacedBy(ROW_GAP),
                         modifier = Modifier
                             .padding(top = 2.dp)
                             .fillMaxWidth()
-                            .height(listHeight)
+                            .height(fit.listHeight)
                             .onPreviewKeyEvent { ev -> guideKey(ev, focus?.programme, windowStart, windowEnd, step, onStep = { step = it.coerceIn(-MAX_STEPS, MAX_STEPS) }) },
                     ) {
                         itemsIndexed(channels, key = { i, ch -> "$i-${ch.streamId}" }) { i, ch ->
@@ -1020,7 +1043,7 @@ fun PlayerGuide(
                                 // Only 4K is worth pointing out here; the room goes to the names.
                                 tag = channelParts(ch.name).second?.takeIf { it == "4K" },
                                 playing = i == playing,
-                                rowHeight = rowHeight,
+                                rowHeight = fit.rowHeight,
                                 compact = true,
                                 wantFull = step != 0,
                                 windowStart = windowStart,

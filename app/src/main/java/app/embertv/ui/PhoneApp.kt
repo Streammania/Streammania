@@ -181,12 +181,15 @@ fun PhoneHome(vm: AppViewModel) {
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 if (!mainTab) {
-                    IconCircleButton(EmberIcons.Back, "Back", size = 38.dp, background = Color(0x1AFFFFFF), glass = true) { vm.tab = returnTab }
+                    IconCircleButton(EmberIcons.Back, "Back", size = 38.dp, background = Color(0x1AFFFFFF), glass = true) {
+                        // From a page of Settings, back to the list of them.
+                        if (tab == TAB_SETTINGS && vm.settingsPage != null) vm.settingsPage = null else vm.tab = returnTab
+                    }
                     Spacer(Modifier.width(2.dp))
                 }
                 // A big, bold page title, as in Apple's TV app; Home shows the Streammania wordmark, as on the TV.
                 if (isHome) Box(Modifier.weight(1f)) { Wordmark() } else Text(
-                    TAB_TITLES[tab.coerceIn(0, TAB_TITLES.lastIndex)],
+                    vm.settingsPage?.title?.takeIf { tab == TAB_SETTINGS } ?: TAB_TITLES[tab.coerceIn(0, TAB_TITLES.lastIndex)],
                     style = Txt.LargeTitle.copy(fontSize = (if (landscape) 24f else if (mainTab) 32f else 26f).times(Txt.scale).sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.6).sp),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
