@@ -1089,6 +1089,7 @@ fun LivePlayerScreen(vm: AppViewModel, channelsIn: List<Channel>, startIndex: In
                         channel = channel,
                         stats = videoStats,
                         behindMs = behind,
+                        onLive = { goLive() },
                         isTv = isTv,
                         // The remote hints make way for the buttons.
                         controls = isTv && controlsOpen,
@@ -1126,11 +1127,6 @@ fun LivePlayerScreen(vm: AppViewModel, channelsIn: List<Channel>, startIndex: In
                 )
             }
         }
-        // Watching behind live after pausing or rewinding.
-        if (!listOpen && !paused && behind > 10_000) {
-            BehindLivePill(behind, isTv, Modifier.align(Alignment.TopEnd).padding(top = if (isTv) 26.dp else 76.dp, end = if (isTv) 40.dp else 16.dp)) { goLive() }
-        }
-
         val sleepLeft = vm.sleepMinutesLeft(LocalNow.current * 1000)
         if (sleepLeft != null && overlayVisible) {
             SleepBadge(sleepLeft, Modifier.align(Alignment.TopEnd).padding(top = if (isTv) 30.dp else 76.dp, end = if (isTv) 40.dp else 24.dp))
@@ -1291,7 +1287,7 @@ private fun Modifier.liveBarPadding(isTv: Boolean, controls: Boolean): Modifier 
  * what's on in big letters under it, the logo in glass beside them and the time at the end.
  */
 @Composable
-private fun LiveHeading(vm: AppViewModel, channel: Channel, title: String?, loading: Boolean, stats: VideoStats?, paused: Boolean, live: Boolean, isTv: Boolean) {
+private fun LiveHeading(vm: AppViewModel, channel: Channel, title: String?, loading: Boolean, stats: VideoStats?, paused: Boolean, live: Boolean, isTv: Boolean, behindMs: Long = 0L) {
     val name = channelParts(channel.name).first
     Row(verticalAlignment = Alignment.Bottom) {
         ChannelLogo(
@@ -1312,6 +1308,10 @@ private fun LiveHeading(vm: AppViewModel, channel: Channel, title: String?, load
                 } else if (live) {
                     LiveTag()
                     Spacer(Modifier.width(10.dp))
+                } else {
+                    // Only here, with the bar up: nothing sits on the picture while you watch.
+                    Text("${clockLength(behindMs)} behind live", style = Txt.Label.copy(fontWeight = FontWeight.SemiBold), color = Ember.Text, maxLines = 1)
+                    Spacer(Modifier.width(12.dp))
                 }
                 // With nothing in the guide the channel is the title, so it isn't said twice.
                 if (title != null || loading) {
@@ -1473,28 +1473,6 @@ private fun LiveControls(
     }
 }
 
-/** Shown while watching behind live after pausing or rewinding. */
-@Composable
-private fun BehindLivePill(behindMs: Long, isTv: Boolean, modifier: Modifier, onLive: () -> Unit) {
-    Row(
-        modifier
-            .glassSurface(RoundedCornerShape(16.dp), Color(0xB3101014))
-            .then(if (isTv) Modifier else Modifier.pressable(onClick = onLive))
-            .padding(horizontal = 14.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text("−${clockLength(behindMs)}", style = Txt.Label.copy(fontWeight = FontWeight.SemiBold), color = Ember.Text)
-        Spacer(Modifier.width(8.dp))
-        if (isTv) {
-            Text("behind live", style = Txt.Caption, color = Ember.Dim)
-            Spacer(Modifier.width(10.dp))
-            RemoteHints(listOf(Hint("▶▶", "Catch up")))
-        } else {
-            Text("behind live  ·  tap for live", style = Txt.Caption, color = Ember.Dim)
-        }
-    }
-}
-
 /**
  * Live TV's bar: what's on, how far through it is and what's next. The hints sit where the buttons
  * go, so OK swaps one for the other and the rest stays put.
@@ -1505,6 +1483,7 @@ private fun LiveInfoBar(
     channel: Channel,
     stats: VideoStats?,
     behindMs: Long,
+    onLive: () -> Unit,
     isTv: Boolean,
     controls: Boolean,
 ) {
@@ -1518,7 +1497,7 @@ private fun LiveInfoBar(
     val next = programmes?.firstOrNull { it.start >= (current?.end ?: now) }
 
     Column(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.displayCutout).liveBarPadding(isTv, controls)) {
-        LiveHeading(vm, channel, current?.title, loading = programmes == null, stats = stats, paused = false, live = live, isTv = isTv)
+        LiveHeading(vm, channel, current?.title, loading = programmes == null, stats = stats, paused = false, live = live, behindMs = behindMs, isTv = isTv)
         Spacer(Modifier.height(10.dp))
         PlayerScrubber(current?.progress(at) ?: 0f, showHead = false)
         Spacer(Modifier.height(5.dp))
@@ -1544,7 +1523,10 @@ private fun LiveInfoBar(
                 modifier = Modifier.weight(1f),
             )
         }
-        if (!isTv) {
+        if (!isTv && !live) {
+            Spacer(Modifier.height(10.dp))
+            PillButton("Back to live", onClick = onLive)
+        } else if (!isTv) {
             Spacer(Modifier.height(8.dp))
             Text("Swipe up or down to change channel", style = Txt.Caption, color = Ember.Faint)
         } else if (!controls) {
