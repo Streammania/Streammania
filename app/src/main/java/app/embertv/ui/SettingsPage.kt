@@ -276,7 +276,7 @@ private fun SettingsPageRows(vm: AppViewModel, page: SettingsPage, open: (Settin
                 SettingRow(
                     "Movie details (TMDB)",
                     if (vm.tmdbKey.isBlank()) "Off" else "Connected",
-                    "Cast photos, trailers and suggestions",
+                    "Cast photos, trailers, suggestions and pictures for what's on TV",
                     focusKey = "set:tmdb",
                 ) { open(SettingsSheet.TMDB) }
                 SettingRow("Sign out", "", "Removes your login from this $device", focusKey = "set:signout") { open(SettingsSheet.SIGN_OUT) }

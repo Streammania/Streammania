@@ -116,6 +116,22 @@ class Tmdb(private val key: String) {
         return result
     }
 
+    /** Films ("movie") or shows ("tv") called something like [title], or null when TMDB can't be reached. */
+    suspend fun titles(kind: String, title: String): List<ArtMatch>? {
+        val root = get("/search/$kind", "&query=" + URLEncoder.encode(title, "UTF-8")) ?: return null
+        return asArray(root.opt("results")).objects().map { o ->
+            val path = o.optString("backdrop_path")
+            ArtMatch(
+                kind = kind,
+                names = listOf("title", "name", "original_title", "original_name").map { o.optString(it) }.filter { it.isNotBlank() },
+                year = o.optString("release_date").ifEmpty { o.optString("first_air_date") }.take(4).toIntOrNull() ?: 0,
+                votes = o.optInt("vote_count"),
+                english = o.optString("original_language") == "en",
+                backdrop = if (path.isNotBlank() && path != "null") "https://image.tmdb.org/t/p/w780$path" else "",
+            )
+        }
+    }
+
     private var trending: List<Suggestion>? = null
     private var trendingAt = 0L
 

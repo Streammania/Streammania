@@ -3321,6 +3321,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** A picture for something on TV, or "" when TMDB isn't set up or has none that's sure to be right. */
+    suspend fun programmeArt(p: app.embertv.data.Programme): String =
+        tmdb?.let { app.embertv.data.ProgrammeArt.find(it, p) }.orEmpty()
+
     private var prefetching: kotlinx.coroutines.Job? = null
 
     /**
@@ -4119,6 +4123,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // Runs last, so everything above is set up before the saved profile and sign-in are restored.
     init {
         DetailCache.init(getApplication<android.app.Application>().cacheDir)
+        app.embertv.data.ProgrammeArt.init(getApplication<android.app.Application>().cacheDir)
         profiles.addAll(prefs.profiles)
         if (profiles.isEmpty()) {
             profiles.add(Profile(MAIN_PROFILE, "Me", 0))

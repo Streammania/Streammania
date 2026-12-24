@@ -28,6 +28,7 @@ object DetailCache {
     /** Everything, for every account (signing out, refreshing everything). */
     fun clear() {
         synchronized(lock) { runCatching { root?.deleteRecursively() } }
+        ProgrammeArt.clear()
     }
 
     // ---- Films ----

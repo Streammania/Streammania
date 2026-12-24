@@ -21,6 +21,7 @@ Streammania is a player only. It has no channels, movies or series of its own, s
 - **Guide** – a full programme grid, a week back and a week ahead. On TVs you can open it over the channel you're watching
 - **Pause, rewind and catch-up** – on channels where your provider keeps recordings. Nothing is saved to the device
 - **Reminders** – pick a future programme and choose Remind me. See them all on Home or in Settings → Reminders (they also show as notifications when the app is closed)
+- **Pictures of what's on** – Home's channel rows show the film or show that's on now, when TMDB has it (needs your own free key, see below)
 - **Live preview (TVs)** – the highlighted channel plays silently in a small window
 - **Multi-view** – 2 or 4 channels at once, switching the sound between them. Each one uses one of your provider's connections
 - **Your channels, your way** – put favourites in your own order and hide the ones you never watch

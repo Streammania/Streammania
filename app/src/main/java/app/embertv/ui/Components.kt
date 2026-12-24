@@ -492,6 +492,84 @@ fun PosterCard(
     }
 }
 
+/** The picture for what's on, "" while it's looked up or when there isn't one to be sure of. */
+@Composable
+fun rememberProgrammeArt(vm: AppViewModel, p: app.embertv.data.Programme?): String {
+    if (p == null || vm.tmdbKey.isBlank()) return ""
+    return androidx.compose.runtime.key(p.title, p.start, vm.tmdbKey) {
+        val art by androidx.compose.runtime.produceState(app.embertv.data.ProgrammeArt.ready(p)) {
+            if (value == null) value = vm.programmeArt(p)
+        }
+        art.orEmpty()
+    }
+}
+
+/**
+ * A channel's tile: a picture of what's on with the logo small in the corner, as in Apple's TV app.
+ * Without one, the logo in the middle over a soft glow of its own colours.
+ */
+@Composable
+private fun BoxScope.ChannelTile(name: String, logo: String, art: String) {
+    // The logo stays put until the picture's really there (or for good, if it won't load).
+    var pictured by remember(art) { mutableStateOf(false) }
+    if (!pictured) {
+        LogoGlow(logo)
+        Box(Modifier.fillMaxSize().padding(22.dp), contentAlignment = Alignment.Center) {
+            if (logo.isBlank()) {
+                Text(initials(name), style = Txt.Title, color = Ember.Dim)
+            } else {
+                NetImage(logo, Modifier.fillMaxSize(), ContentScale.Fit)
+            }
+        }
+    }
+    if (art.isNotEmpty()) {
+        val context = LocalContext.current
+        AsyncImage(
+            model = remember(art) { ImageRequest.Builder(context).data(art).crossfade(220).build() },
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop,
+            onSuccess = { pictured = true },
+        )
+    }
+    if (pictured) {
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.5f to Color.Transparent, 1f to Color(0x80000000))))
+        Box(
+            Modifier
+                .align(Alignment.BottomStart)
+                .padding(8.dp)
+                .size(width = 50.dp, height = 32.dp)
+                .glassSurface(RoundedCornerShape(9.dp), Color(0xB3141418)),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (logo.isBlank()) Text(initials(name), style = Txt.Caption, color = Ember.Text)
+            else NetImage(logo, Modifier.fillMaxSize().padding(4.dp), ContentScale.Fit)
+        }
+    }
+}
+
+/** The logo's colours, spread soft across the tile: it's loaded tiny, so stretching it blurs it (Fire TVs can't blur). */
+@Composable
+private fun LogoGlow(logo: String) {
+    if (logo.isBlank()) return
+    val context = LocalContext.current
+    AsyncImage(
+        model = remember(logo) {
+            ImageRequest.Builder(context)
+                .data(logo)
+                .size(6)
+                .precision(coil.size.Precision.EXACT)
+                .memoryCacheKey("glow:$logo")
+                .build()
+        },
+        contentDescription = null,
+        modifier = Modifier.fillMaxSize(),
+        contentScale = ContentScale.Crop,
+        filterQuality = androidx.compose.ui.graphics.FilterQuality.High,
+        alpha = 0.32f,
+    )
+}
+
 @Composable
 fun ChannelCard(
     name: String,
@@ -509,12 +587,19 @@ fun ChannelCard(
     val anchor = remember { HoldAnchor() }
     val now = LocalNow.current
     val onNow = if (repo != null && streamId > 0) rememberProgrammes(repo, streamId)?.firstOrNull { it.isLive(now) } else null
+    val art = rememberProgrammeArt(vm, onNow)
+    // On Home, the background fades to it, as with movies and series.
+    val ambient = LocalAmbientArt.current
+    LaunchedEffect(art) { if (focused && art.isNotEmpty()) ambient?.invoke(art) }
     Column(modifier.width(210.dp)) {
         FocusBox(
             modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f).onGloballyPositioned { anchor.at = it },
             focusKey = focusKey,
             focusedScale = 1.08f,
-            onFocusChange = { focused = it },
+            onFocusChange = {
+                focused = it
+                ambient?.invoke(if (it) art.ifEmpty { null } else null)
+            },
             onClick = onClick,
             onLongClick = onLongClick?.let { hold ->
                 {
@@ -523,13 +608,7 @@ fun ChannelCard(
                 }
             },
         ) {
-            Box(Modifier.fillMaxSize().padding(22.dp), contentAlignment = Alignment.Center) {
-                if (logo.isBlank()) {
-                    Text(initials(name), style = Txt.Title, color = Ember.Dim)
-                } else {
-                    NetImage(logo, Modifier.fillMaxSize(), ContentScale.Fit)
-                }
-            }
+            ChannelTile(name, logo, art)
         }
         Spacer(Modifier.height(10.dp))
         if (onNow != null) {
