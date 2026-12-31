@@ -281,6 +281,13 @@ private fun AlertPermission(vm: AppViewModel) {
 private fun ReminderDialog(vm: AppViewModel, r: app.embertv.data.Reminder) {
     val isTv = LocalIsTv.current
     val now = LocalNow.current
+    // Left alone on a TV, it goes by itself rather than covering what's on.
+    LaunchedEffect(r) {
+        if (isTv) {
+            delay(app.embertv.Alerts.POPUP_MS)
+            vm.dismissReminder()
+        }
+    }
     Dialog(onDismissRequest = { vm.dismissReminder() }) {
         DialogBackdropBlur()
         Column(
@@ -348,6 +355,13 @@ private fun SleepWarningDialog(vm: AppViewModel, sleepAt: Long) {
 private fun KickoffDialog(vm: AppViewModel, m: app.embertv.data.Match) {
     val isTv = LocalIsTv.current
     val now = LocalNow.current
+    // As with programme reminders: left alone on a TV, it goes by itself.
+    LaunchedEffect(m.id) {
+        if (isTv) {
+            delay(app.embertv.Alerts.POPUP_MS)
+            vm.dismissKickoff()
+        }
+    }
     Dialog(onDismissRequest = { vm.dismissKickoff() }) {
         DialogBackdropBlur()
         Column(

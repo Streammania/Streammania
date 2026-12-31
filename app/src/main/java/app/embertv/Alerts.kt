@@ -65,6 +65,9 @@ object Alerts {
     private const val STORE = "alerts"
     private const val LIST = "list"
 
+    /** How long a reminder stays over a TV's picture, in or out of the app. */
+    const val POPUP_MS = 30_000L
+
     /** Whether the app is on screen (and not just a small picture-in-picture window). */
     @Volatile
     var appOnScreen = false
@@ -138,7 +141,9 @@ object Alerts {
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             // Fire TV only pops up the ones marked high.
             .setPriority(Notification.PRIORITY_HIGH)
-            .setTimeoutAfter(((a.until * 1000) - System.currentTimeMillis()).coerceAtLeast(60_000L))
+            // On a TV it sits over what you're watching, so it goes by itself. A phone's just moves to
+            // the notifications list, where it's useful until the programme's over.
+            .setTimeoutAfter(if (tv) POPUP_MS else ((a.until * 1000) - System.currentTimeMillis()).coerceAtLeast(60_000L))
             .addAction(Notification.Action.Builder(Icon.createWithResource(ctx, R.drawable.ic_reminder), "Watch", tap).build())
         // TVs show a wide picture beside the words: the Streammania banner.
         if (tv) runCatching { n.setLargeIcon(BitmapFactory.decodeResource(ctx.resources, R.drawable.banner)) }
