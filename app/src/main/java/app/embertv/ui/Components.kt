@@ -176,6 +176,7 @@ fun Modifier.tvClickable(
     val click by rememberUpdatedState(onClick)
     val longClick by rememberUpdatedState(onLongClick)
     val interaction = interactionSource ?: remember { MutableInteractionSource() }
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     Modifier
         .onPreviewKeyEvent { ev ->
             val code = ev.nativeKeyEvent.keyCode
@@ -212,7 +213,10 @@ fun Modifier.tvClickable(
             // tile shrinks a touch under your finger, as on iPhone (see FocusBox).
             indication = null,
             onLongClick = if (onLongClick != null) {
-                { longClick?.invoke() }
+                {
+                    haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                    longClick?.invoke()
+                }
             } else {
                 null
             },
@@ -240,6 +244,8 @@ fun FocusBox(
     onLongClick: (() -> Unit)? = null,
     /** The soft highlight and hairline rim on see-through tiles; off for calm grids like the guide. */
     glassEdge: Boolean = true,
+    /** How small it goes under a finger. At 1 it lightens instead, for the rows of a list. */
+    pressScale: Float = 0.96f,
     content: @Composable BoxScope.(focused: Boolean) -> Unit,
 ) {
     val vm = LocalAppVm.current
@@ -249,7 +255,7 @@ fun FocusBox(
     val scale by animateFloatAsState(
         when {
             focused -> focusedScale
-            pressed -> 0.96f
+            pressed -> pressScale
             else -> 1f
         },
         label = "focusScale",
@@ -308,7 +314,7 @@ fun FocusBox(
             }
             .then(if (focused) Modifier.border(2.5.dp, Ember.Focus, shape) else Modifier)
             .clip(shape)
-            .background(if (focused) focusedColor else color)
+            .background(if (focused) focusedColor else if (pressed && pressScale == 1f) Color(0x1FFFFFFF) else color)
             // Tinted (see-through) surfaces get Apple TV's glass edge: a soft top highlight and a hairline rim.
             .then(
                 if (glassEdge && !focused && color.alpha > 0f && color.alpha < 0.5f) {
@@ -1040,8 +1046,8 @@ fun SortChip(label: String, focusKey: String, onClick: () -> Unit) {
  * Tapping, the Apple way: no Android ripple; the thing you're pressing lightens a little under your
  * finger instead. For buttons and rows that aren't [FocusBox] tiles.
  */
-fun Modifier.pressable(onClick: () -> Unit): Modifier = composed {
-    val interaction = remember { MutableInteractionSource() }
+fun Modifier.pressable(interactionSource: MutableInteractionSource? = null, onClick: () -> Unit): Modifier = composed {
+    val interaction = interactionSource ?: remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     this
         .drawWithContent {

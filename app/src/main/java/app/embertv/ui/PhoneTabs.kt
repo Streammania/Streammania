@@ -122,6 +122,7 @@ fun PhoneLiveTab(vm: AppViewModel) {
                 } else {
                     val pad = LocalContentPadding.current
                     val channelKeys = remember(channels) { uniqueKeys(channels) { it.streamId } }
+                    OnTabTappedAgain(vm) { vm.live.list(categoryId).toTop() }
                     LazyColumn(
                         state = vm.live.list(categoryId),
                         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = pad.calculateTopPadding() + 8.dp, bottom = pad.calculateBottomPadding() + 8.dp),
@@ -610,6 +611,7 @@ fun PhoneMoviesTab(vm: AppViewModel) {
                     val pad = LocalContentPadding.current
                     val sortedMovies = remember(r.value, vm.movieSort) { sortMovies(r.value, vm.movieSort) }
                     val sortedMoviesKeys = remember(sortedMovies) { uniqueKeys(sortedMovies) { it.streamId } }
+                    OnTabTappedAgain(vm) { vm.movies.grid(categoryId).toTop() }
                     LazyVerticalGrid(
                         columns = GridCells.Adaptive(minSize = 106.dp),
                         state = vm.movies.grid(categoryId),
@@ -661,6 +663,7 @@ fun PhoneSeriesTab(vm: AppViewModel) {
                 } else {
                     val pad = LocalContentPadding.current
                     val sortedSeries = remember(r.value, vm.seriesSort) { sortSeries(r.value, vm.seriesSort) }
+                    OnTabTappedAgain(vm) { vm.series.grid(categoryId).toTop() }
                     LazyVerticalGrid(
                         columns = GridCells.Adaptive(minSize = 106.dp),
                         state = vm.series.grid(categoryId),

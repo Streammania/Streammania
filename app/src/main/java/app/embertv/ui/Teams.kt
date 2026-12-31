@@ -505,7 +505,7 @@ fun MatchFinderDialog(vm: AppViewModel, match: Match) {
         MatchState.FINISHED -> "Finished ${match.home.score}–${match.away.score} · ${match.league.name}"
     }
 
-    Dialog(onDismissRequest = close) {
+    SheetDialog(onDismissRequest = close) {
         DialogBackdropBlur()
         Column(
             Modifier

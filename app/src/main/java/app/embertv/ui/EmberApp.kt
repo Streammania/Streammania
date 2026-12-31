@@ -8,7 +8,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
-import androidx.compose.ui.window.Dialog
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.height
@@ -288,7 +287,7 @@ private fun ReminderDialog(vm: AppViewModel, r: app.embertv.data.Reminder) {
             vm.dismissReminder()
         }
     }
-    Dialog(onDismissRequest = { vm.dismissReminder() }) {
+    SheetDialog(onDismissRequest = { vm.dismissReminder() }) {
         DialogBackdropBlur()
         Column(
             Modifier
@@ -324,7 +323,7 @@ private fun SleepWarningDialog(vm: AppViewModel, sleepAt: Long) {
             delay(1_000)
         }
     }
-    Dialog(onDismissRequest = { vm.keepWatching(30) }) {
+    SheetDialog(onDismissRequest = { vm.keepWatching(30) }) {
         DialogBackdropBlur()
         Column(
             Modifier
@@ -362,7 +361,7 @@ private fun KickoffDialog(vm: AppViewModel, m: app.embertv.data.Match) {
             vm.dismissKickoff()
         }
     }
-    Dialog(onDismissRequest = { vm.dismissKickoff() }) {
+    SheetDialog(onDismissRequest = { vm.dismissKickoff() }) {
         DialogBackdropBlur()
         Column(
             Modifier
@@ -429,7 +428,7 @@ private fun KickoffCrest(logo: String, name: String) {
 @Composable
 private fun CrashDialog(note: String, onDismiss: () -> Unit) {
     val isTv = LocalIsTv.current
-    Dialog(onDismissRequest = onDismiss) {
+    SheetDialog(onDismissRequest = onDismiss) {
         DialogBackdropBlur()
         Column(
             Modifier
@@ -474,7 +473,7 @@ private fun UpdateDialog(vm: AppViewModel) {
     val isTv = LocalIsTv.current
     val progress = vm.updateProgress
     val semi = androidx.compose.ui.text.font.FontWeight.SemiBold
-    Dialog(
+    SheetDialog(
         onDismissRequest = { if (progress == null) vm.dismissUpdate() },
         // The TV version is wider than Android's usual pop-up allows.
         properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = !isTv),

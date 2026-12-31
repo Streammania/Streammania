@@ -42,7 +42,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import app.embertv.data.Profile
 
@@ -320,7 +319,9 @@ private fun ProfileTile(
 
 /** A row in the profile editor: a title and hint on the left, the current value on the right. */
 @Composable
-private fun OptionRow(title: String, value: String, hint: String, focusKey: String, onClick: () -> Unit) {
+private fun OptionRow(title: String, value: String, hint: String, focusKey: String, switch: Boolean? = null, onClick: () -> Unit) {
+    val view = androidx.compose.ui.platform.LocalView.current
+    val asSwitch = switch != null && !LocalIsTv.current
     FocusBox(
         modifier = Modifier.fillMaxWidth().height(58.dp),
         focusKey = focusKey,
@@ -328,7 +329,10 @@ private fun OptionRow(title: String, value: String, hint: String, focusKey: Stri
         focusedScale = 1.03f,
         color = Ember.Card,
         focusedColor = Color.White,
-        onClick = onClick,
+        onClick = {
+            if (asSwitch) switchTick(view)
+            onClick()
+        },
     ) { focused ->
         Row(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -336,7 +340,8 @@ private fun OptionRow(title: String, value: String, hint: String, focusKey: Stri
                 Text(hint, style = Txt.Caption, color = if (focused) Color(0xFF55555C) else Ember.Faint, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Spacer(Modifier.width(12.dp))
-            Text(value, style = Txt.Label, color = if (focused) Color(0xFF333338) else Ember.Text)
+            if (asSwitch) GlassSwitch(switch == true)
+            else Text(value, style = Txt.Label, color = if (focused) Color(0xFF333338) else Ember.Text)
         }
     }
     Spacer(Modifier.height(8.dp))
@@ -384,9 +389,9 @@ private fun ProfileEditor(vm: AppViewModel, initial: Profile?, onDone: () -> Uni
         onDone()
     }
 
-    Dialog(onDismissRequest = onDone, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    SheetDialog(onDismissRequest = onDone, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         DialogBackdropBlur()
-        Box(Modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.Center) {
+        Box(if (isTv) Modifier.fillMaxSize().padding(16.dp) else Modifier, contentAlignment = Alignment.Center) {
         Column(
             Modifier
                 .width(if (isTv) 560.dp else 520.dp)
@@ -447,6 +452,7 @@ private fun ProfileEditor(vm: AppViewModel, initial: Profile?, onDone: () -> Uni
                 if (kids) "On" else "Off",
                 "Only shows the categories you choose",
                 focusKey = "profile:kids",
+                switch = kids,
             ) { kids = !kids }
             OptionRow(
                 "PIN lock",
@@ -531,7 +537,7 @@ private fun ProfileEditor(vm: AppViewModel, initial: Profile?, onDone: () -> Uni
     }
 
     if (confirmDelete && initial != null) {
-        Dialog(onDismissRequest = { confirmDelete = false }) {
+        SheetDialog(onDismissRequest = { confirmDelete = false }) {
             DialogBackdropBlur()
             Column(
                 Modifier

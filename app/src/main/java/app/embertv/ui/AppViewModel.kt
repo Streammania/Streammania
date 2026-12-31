@@ -301,6 +301,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         notify(if (on) "Marked as watched" else "Marked as not watched")
     }
 
+    /** Goes up each time a phone's current tab is tapped again, to take its page back to the top. */
+    var tabTappedAgain by mutableStateOf(0)
+
     /** Which section of Settings is showing on a TV, and which page is open on a phone (none: the list). */
     var settingsSection by mutableStateOf(SettingsPage.ACCOUNT)
     var settingsPage by mutableStateOf<SettingsPage?>(null)

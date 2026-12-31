@@ -26,7 +26,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import app.embertv.OtherPlayer
 import app.embertv.OtherPlayers
 
@@ -48,7 +47,7 @@ fun PlayerPickerDialog(
     val players = remember { OtherPlayers.installed(context) }
     val rows: List<OtherPlayer> = (if (includeBuiltIn) listOf(OtherPlayer("", "Streammania (built-in)")) else emptyList()) + players
 
-    Dialog(onDismissRequest = onDismiss) {
+    SheetDialog(onDismissRequest = onDismiss) {
         DialogBackdropBlur()
         Column(
             Modifier

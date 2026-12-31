@@ -24,7 +24,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import app.embertv.data.Match
 import app.embertv.data.Reminder
 
@@ -57,7 +56,7 @@ fun RemindersDialog(vm: AppViewModel, onDone: () -> Unit) {
         return
     }
     val all = reminded(vm, now)
-    Dialog(onDismissRequest = onDone) {
+    SheetDialog(onDismissRequest = onDone) {
         DialogBackdropBlur()
         Column(
             Modifier
@@ -111,7 +110,7 @@ fun RemindersDialog(vm: AppViewModel, onDone: () -> Unit) {
 @Composable
 private fun ReminderSheet(vm: AppViewModel, r: Reminded, onDone: () -> Unit) {
     val isTv = LocalIsTv.current
-    Dialog(onDismissRequest = onDone) {
+    SheetDialog(onDismissRequest = onDone) {
         DialogBackdropBlur()
         Column(
             Modifier

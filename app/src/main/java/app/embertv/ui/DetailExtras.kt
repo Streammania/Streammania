@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
@@ -50,7 +49,7 @@ fun CastRow(cast: List<CastMember>, edge: Dp) {
     val size = if (isTv) 96.dp else 76.dp
     Column(Modifier.fillMaxWidth()) {
         Text("Cast & Crew", style = Txt.Headline, modifier = Modifier.padding(start = edge))
-        LazyRow(
+        Shelf(
             contentPadding = PaddingValues(horizontal = edge, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(if (isTv) 22.dp else 14.dp),
         ) {
@@ -100,12 +99,12 @@ fun CastRow(cast: List<CastMember>, edge: Dp) {
 private fun ActorSheet(vm: AppViewModel, person: CastMember, onDismiss: () -> Unit) {
     val isTv = LocalIsTv.current
     val found by androidx.compose.runtime.produceState<Pair<List<Movie>, List<Series>>?>(null, person.id) { value = vm.withActor(person) ?: (emptyList<Movie>() to emptyList()) }
-    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+    SheetDialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
         DialogBackdropBlur()
         Column(
             Modifier
                 // Phones: most of the screen's width, so it fits small phones too.
-                .then(if (isTv) Modifier.width(760.dp) else Modifier.fillMaxWidth(0.92f).widthIn(max = 420.dp))
+                .then(if (isTv) Modifier.width(760.dp) else Modifier.widthIn(max = 440.dp).fillMaxWidth())
                 .liquidGlass(androidx.compose.foundation.shape.RoundedCornerShape(28.dp))
                 .padding(vertical = if (isTv) 24.dp else 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -150,7 +149,7 @@ private fun ActorSheet(vm: AppViewModel, person: CastMember, onDismiss: () -> Un
                     if (f.first.isNotEmpty()) item(key = "films") {
                         Column {
                             SheetSection("Movies", Modifier.padding(start = 20.dp))
-                            LazyRow(contentPadding = PaddingValues(horizontal = 20.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Shelf(contentPadding = PaddingValues(horizontal = 20.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 itemsIndexed(f.first, key = { _, m -> m.streamId }) { i, m ->
                                     PosterCard(
                                         title = m.name,
@@ -173,7 +172,7 @@ private fun ActorSheet(vm: AppViewModel, person: CastMember, onDismiss: () -> Un
                     if (f.second.isNotEmpty()) item(key = "series") {
                         Column {
                             SheetSection("Series", Modifier.padding(start = 20.dp, top = 10.dp))
-                            LazyRow(contentPadding = PaddingValues(horizontal = 20.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Shelf(contentPadding = PaddingValues(horizontal = 20.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 itemsIndexed(f.second, key = { _, sr -> sr.seriesId }) { i, sr ->
                                     PosterCard(
                                         title = sr.name,
@@ -208,7 +207,7 @@ fun MoreMoviesRow(vm: AppViewModel, movies: List<Movie>, edge: Dp) {
     val isTv = LocalIsTv.current
     Column(Modifier.fillMaxWidth()) {
         Text("More Like This", style = Txt.Headline, modifier = Modifier.padding(start = edge))
-        LazyRow(
+        Shelf(
             contentPadding = PaddingValues(horizontal = edge, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(if (isTv) 20.dp else 12.dp),
         ) {
@@ -237,7 +236,7 @@ fun MoreSeriesRow(vm: AppViewModel, series: List<Series>, edge: Dp) {
     val isTv = LocalIsTv.current
     Column(Modifier.fillMaxWidth()) {
         Text("More Like This", style = Txt.Headline, modifier = Modifier.padding(start = edge))
-        LazyRow(
+        Shelf(
             contentPadding = PaddingValues(horizontal = edge, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(if (isTv) 20.dp else 12.dp),
         ) {

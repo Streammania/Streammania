@@ -193,11 +193,13 @@ fun DialogSoftOpen() {
 @Composable
 fun DialogBackdropBlur(dim: Float = 0.93f) {
     val isTv = LocalIsTv.current
+    val inSheet = LocalInSheet.current
     val view = LocalView.current
     SideEffect {
         val window = (view.parent as? DialogWindowProvider)?.window ?: return@SideEffect
-        // Pop-up cards open and close with a soft, quick fade (not Android's zoom), like Apple's.
-        window.setWindowAnimations(android.R.style.Animation_Toast)
+        // Pop-up cards open and close with a soft, quick fade (not Android's zoom), like Apple's; a
+        // phone's sheets slide away.
+        window.setWindowAnimations(if (inSheet) app.embertv.R.style.SheetMotion else android.R.style.Animation_Toast)
         if (!isTv && !blurSupported) return@SideEffect
         if (isTv) {
             window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)

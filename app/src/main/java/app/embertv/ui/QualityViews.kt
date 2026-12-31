@@ -30,7 +30,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
 import app.embertv.data.Movie
 import app.embertv.data.Quality
 import app.embertv.data.Series
@@ -120,7 +119,7 @@ fun VersionPickerDialog(vm: AppViewModel, choice: VersionChoice) {
         val e = c.episodes[c.index]
         "Season ${e.season} · Episode ${e.number}"
     }
-    Dialog(onDismissRequest = close) {
+    SheetDialog(onDismissRequest = close) {
         DialogBackdropBlur()
         Column(
             Modifier

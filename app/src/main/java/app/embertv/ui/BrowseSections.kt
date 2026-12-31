@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -44,7 +43,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
 import app.embertv.data.Channel
 import app.embertv.data.ContentType
 import app.embertv.data.Movie
@@ -71,7 +69,10 @@ fun FavouritesSection(vm: AppViewModel) {
         EmptyView("Nothing here yet.\n${holdPrompt()} any channel, movie or series to add it to your favourites.")
         return
     }
+    val state = androidx.compose.foundation.lazy.rememberLazyListState()
+    OnTabTappedAgain(vm) { state.toTop() }
     LazyColumn(
+        state = state,
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(top = LocalContentPadding.current.calculateTopPadding() + 12.dp, bottom = LocalContentPadding.current.calculateBottomPadding() + 48.dp),
         verticalArrangement = Arrangement.spacedBy(30.dp),
@@ -101,7 +102,7 @@ private fun ChannelShelf(vm: AppViewModel, title: String, found: List<Channel>, 
     val channelKeys = remember(channels) { uniqueKeys(channels) { it.streamId } }
     Column {
         SectionHeader(title, Modifier.padding(start = edgePadding()))
-        LazyRow(
+        Shelf(
             contentPadding = PaddingValues(horizontal = edgePadding(), vertical = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(22.dp),
         ) {
@@ -156,7 +157,7 @@ private fun ProgrammeShelf(
             )
             return
         }
-        LazyRow(
+        Shelf(
             contentPadding = PaddingValues(horizontal = edgePadding(), vertical = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(if (isTv) 18.dp else 10.dp),
         ) {
@@ -219,7 +220,7 @@ private fun ProgrammeShelf(
 private fun MovieShelf(vm: AppViewModel, title: String, movies: List<Movie>, keyPrefix: String) {
     Column {
         SectionHeader(title, Modifier.padding(start = edgePadding()))
-        LazyRow(
+        Shelf(
             contentPadding = PaddingValues(horizontal = edgePadding(), vertical = 14.dp),
             horizontalArrangement = Arrangement.spacedBy(22.dp),
         ) {
@@ -244,7 +245,7 @@ private fun MovieShelf(vm: AppViewModel, title: String, movies: List<Movie>, key
 private fun SeriesShelf(vm: AppViewModel, title: String, series: List<Series>, keyPrefix: String) {
     Column {
         SectionHeader(title, Modifier.padding(start = edgePadding()))
-        LazyRow(
+        Shelf(
             contentPadding = PaddingValues(horizontal = edgePadding(), vertical = 14.dp),
             horizontalArrangement = Arrangement.spacedBy(22.dp),
         ) {
@@ -465,7 +466,7 @@ fun SearchSection(vm: AppViewModel) {
 @Composable
 internal fun LeaguePicker(vm: AppViewModel, onDone: () -> Unit) {
     val isTv = LocalIsTv.current
-    androidx.compose.ui.window.Dialog(onDismissRequest = onDone) {
+    SheetDialog(onDismissRequest = onDone) {
         DialogBackdropBlur()
         Column(
             Modifier
@@ -522,7 +523,7 @@ internal fun LeaguePicker(vm: AppViewModel, onDone: () -> Unit) {
 @Composable
 internal fun AudioSubtitlesSheet(vm: AppViewModel, onDone: () -> Unit) {
     val isTv = LocalIsTv.current
-    androidx.compose.ui.window.Dialog(onDismissRequest = onDone) {
+    SheetDialog(onDismissRequest = onDone) {
         DialogBackdropBlur()
         Column(
             Modifier
@@ -557,7 +558,7 @@ internal fun AudioSubtitlesSheet(vm: AppViewModel, onDone: () -> Unit) {
 @Composable
 internal fun BackdropPicker(vm: AppViewModel, onDone: () -> Unit) {
     val isTv = LocalIsTv.current
-    Dialog(onDismissRequest = onDone) {
+    SheetDialog(onDismissRequest = onDone) {
         DialogBackdropBlur()
         Column(
             Modifier

@@ -253,7 +253,7 @@ fun PhoneHome(vm: AppViewModel) {
                             .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = null,
-                            ) { vm.tab = item.tab },
+                            ) { if (selected) vm.tabTappedAgain++ else vm.tab = item.tab },
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center,
                     ) {
@@ -288,11 +288,13 @@ fun IconCircleButton(
     glass: Boolean = false,
     onClick: () -> Unit,
 ) {
+    val press = remember { MutableInteractionSource() }
     Box(
         modifier
+            .pressShrink(press, 0.88f)
             .size(size)
             .then(if (glass) Modifier.glassSurface(CircleShape, background) else Modifier.clip(CircleShape).background(background))
-            .pressable(onClick = onClick),
+            .pressable(press, onClick),
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, contentDescription = description, tint = tint, modifier = Modifier.size(size * 0.5f))
@@ -309,11 +311,13 @@ fun PillButton(
 ) {
     val fg = if (primary) Color.Black else Ember.Text
     val shape = RoundedCornerShape(24.dp)
+    val press = remember { MutableInteractionSource() }
     Row(
         modifier
+            .pressShrink(press, 0.96f)
             .height(48.dp)
             .then(if (primary) Modifier.clip(shape).background(Color.White) else Modifier.glassSurface(shape))
-            .pressable(onClick = onClick)
+            .pressable(press, onClick)
             .padding(horizontal = 20.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
@@ -337,11 +341,13 @@ private fun CategoryChips(spec: ChipsSpec) {
         items(spec.categories, key = { it.id }) { c ->
             val selected = c.id == spec.selectedId
             val shape = RoundedCornerShape(18.dp)
+            val press = remember { MutableInteractionSource() }
             Box(
                 Modifier
+                    .pressShrink(press)
                     .height(36.dp)
                     .then(if (selected) Modifier.clip(shape).background(Color.White) else Modifier.glassSurface(shape, Color(0x14FFFFFF)))
-                    .pressable { spec.onSelect(c) }
+                    .pressable(press) { spec.onSelect(c) }
                     .padding(horizontal = 16.dp),
                 contentAlignment = Alignment.Center,
             ) {

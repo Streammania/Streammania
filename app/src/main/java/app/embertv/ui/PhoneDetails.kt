@@ -53,13 +53,15 @@ private fun PhoneDetailFrame(vm: AppViewModel, content: @Composable (Modifier) -
     val backdrop = rememberBackdrop()
     Box(Modifier.fillMaxSize().background(Ember.Bg)) {
         content(Modifier.fillMaxSize().backdropSource(backdrop).background(Ember.Bg))
+        val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
         Box(
             Modifier
                 .windowInsetsPadding(WindowInsets.statusBars)
                 .padding(10.dp)
+                .pressShrink(press, 0.88f)
                 .size(44.dp)
                 .frosted(backdrop, CircleShape, tint = Color(0x66101014))
-                .pressable { vm.pop() },
+                .pressable(press) { vm.pop() },
             contentAlignment = Alignment.Center,
         ) {
             androidx.compose.material3.Icon(EmberIcons.Back, contentDescription = "Back", tint = Ember.Text, modifier = Modifier.size(22.dp))

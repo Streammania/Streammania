@@ -127,7 +127,7 @@ fun AppViewModel.holdChannel(
     )
 }
 
-/** The menu itself: a small glass card beside the tile on a TV, in the middle on a phone. */
+/** The menu itself: a small glass card beside the tile on a TV, a sheet on a phone. */
 @Composable
 fun HoldMenuDialog(vm: AppViewModel) {
     val menu = vm.holdMenu ?: return
@@ -145,18 +145,20 @@ fun HoldMenuDialog(vm: AppViewModel) {
         o.run()
     }
     if (!isTv) {
-        Dialog(onDismissRequest = close) {
+        SheetDialog(onDismissRequest = close) {
             DialogBackdropBlur()
-            Column(Modifier.width(300.dp).liquidGlass(RoundedCornerShape(28.dp)).padding(10.dp)) {
+            Column(Modifier.width(440.dp).liquidGlass(RoundedCornerShape(28.dp)).padding(start = 12.dp, end = 12.dp, top = 20.dp, bottom = 12.dp)) {
                 Text(
                     menu.title,
                     style = Txt.Label.copy(fontWeight = FontWeight.SemiBold),
                     color = Ember.Dim,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 6.dp),
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp),
                 )
-                for (o in menu.options) HoldRow(o, first = false) { pick(o) }
+                LinedColumn(Modifier.fillMaxWidth().glassSurface(RoundedCornerShape(19.dp), Color(0x14FFFFFF))) {
+                    for (o in menu.options) HoldRow(o, first = false) { pick(o) }
+                }
             }
         }
         return
@@ -215,6 +217,7 @@ private fun HoldRow(o: HoldOption, first: Boolean, onClick: () -> Unit) {
         color = Color.Transparent,
         focusedColor = Color.White,
         autoFocus = first,
+        pressScale = 1f,
         onClick = onClick,
     ) { focused ->
         val tint = if (focused) Color.Black else Ember.Text

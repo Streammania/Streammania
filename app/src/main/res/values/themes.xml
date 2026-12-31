@@ -11,6 +11,12 @@
         <item name="android:windowContentOverlay">@null</item>
     </style>
 
+    <!-- Phones' sheets: they slide up by themselves (see SheetDialog), and slide away when closed. -->
+    <style name="SheetMotion">
+        <item name="android:windowEnterAnimation">@android:anim/fade_in</item>
+        <item name="android:windowExitAnimation">@anim/sheet_out</item>
+    </style>
+
     <!-- Only while the app starts: the logo on the dark background. MainActivity switches to
          Theme.Ember before it draws anything. -->
     <style name="Theme.Ember.Launch">

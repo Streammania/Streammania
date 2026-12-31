@@ -50,7 +50,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
 import app.embertv.data.ALL
 import app.embertv.data.Category
 import app.embertv.data.Channel
@@ -791,7 +790,7 @@ private fun ProgrammeBlock(
 /** Choosing which channel group the guide shows. */
 @Composable
 private fun GroupPicker(categories: List<Category>, selectedId: String, onDismiss: () -> Unit, onPick: (String) -> Unit) {
-    Dialog(onDismissRequest = onDismiss) {
+    SheetDialog(onDismissRequest = onDismiss) {
         DialogBackdropBlur()
         Column(
             Modifier
@@ -826,7 +825,7 @@ private fun GroupPicker(categories: List<Category>, selectedId: String, onDismis
 internal fun DayPicker(now: Long, showing: Long, onDismiss: () -> Unit, onPick: (Int) -> Unit) {
     val today = startOfDay(now)
     val current = ((startOfDay(showing) - today) / 86_400L).toInt()
-    Dialog(onDismissRequest = onDismiss) {
+    SheetDialog(onDismissRequest = onDismiss) {
         DialogBackdropBlur()
         Column(
             Modifier
@@ -932,7 +931,7 @@ internal fun ProgrammeDialog(vm: AppViewModel, focus: GuideFocus, channels: List
         !past && !live && reminded -> if (vm.alertsWhenClosed()) "You'll get a reminder when it starts." else "You'll get a reminder when it starts, as long as Streammania is open."
         else -> null
     }
-    Dialog(onDismissRequest = onDismiss) {
+    SheetDialog(onDismissRequest = onDismiss) {
         DialogBackdropBlur()
         Column(
             Modifier

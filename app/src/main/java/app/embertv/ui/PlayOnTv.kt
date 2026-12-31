@@ -46,7 +46,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
 import app.embertv.data.FoundTv
 
 /** On a TV: other Streammania TVs in the house, linked so Continue Watching carries on from one to the other. */
@@ -57,7 +56,7 @@ fun LinkedTvsDialog(vm: AppViewModel, onDismiss: () -> Unit) {
     val fresh = vm.foundTvs.filter { tv -> tv.address != vm.tvLinkAddress && linked.none { it.tv.name == tv.name } }
     // Unlinking asks for a second press, so it can't happen by accident.
     var armed by remember { mutableStateOf<String?>(null) }
-    Dialog(onDismissRequest = onDismiss) {
+    SheetDialog(onDismissRequest = onDismiss) {
         DialogBackdropBlur()
         Column(
             Modifier
@@ -151,7 +150,7 @@ private fun SearchingNote(text: String) {
 @Composable
 fun TvPairingDialog(vm: AppViewModel) {
     val (phone, code) = vm.tvPairing ?: return
-    Dialog(onDismissRequest = { vm.cancelTvPairing() }) {
+    SheetDialog(onDismissRequest = { vm.cancelTvPairing() }) {
         DialogBackdropBlur()
         Column(
             Modifier
@@ -200,7 +199,7 @@ fun CastSheet(vm: AppViewModel) {
     // Paired TVs first (even when not seen yet), then new ones found on the Wi-Fi.
     val paired = vm.pairedTvs.toList()
     val fresh = vm.foundTvs.filter { tv -> paired.none { it.tv.name == tv.name } }
-    Dialog(onDismissRequest = { vm.showCastSheet = false }) {
+    SheetDialog(onDismissRequest = { vm.showCastSheet = false }) {
         DialogBackdropBlur()
         Column(
             Modifier

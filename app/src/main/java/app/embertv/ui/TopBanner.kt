@@ -1326,7 +1326,7 @@ fun ForecastDialog(vm: AppViewModel, onDone: () -> Unit) {
     }
     val weather = vm.weather
     val place = vm.weatherPlace
-    androidx.compose.ui.window.Dialog(onDismissRequest = onDone) {
+    SheetDialog(onDismissRequest = onDone) {
         DialogBackdropBlur()
         Column(
             Modifier
@@ -1525,7 +1525,7 @@ fun BannerPickerDialog(vm: AppViewModel, onDone: () -> Unit) {
     val isTv = LocalIsTv.current
     var settingPlace by remember { mutableStateOf(false) }
     var choosingTheme by remember { mutableStateOf(false) }
-    androidx.compose.ui.window.Dialog(onDismissRequest = onDone) {
+    SheetDialog(onDismissRequest = onDone) {
         DialogBackdropBlur()
         Column(
             Modifier
@@ -1641,7 +1641,7 @@ fun WeatherPlaceDialog(vm: AppViewModel, onDone: () -> Unit) {
         )
         return
     }
-    androidx.compose.ui.window.Dialog(onDismissRequest = onDone) {
+    SheetDialog(onDismissRequest = onDone) {
         DialogBackdropBlur()
         Column(
             Modifier

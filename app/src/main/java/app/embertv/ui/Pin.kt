@@ -39,7 +39,6 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
 import kotlinx.coroutines.delay
 
 const val PIN_LENGTH = 4
@@ -90,7 +89,7 @@ fun PinDialog(
         if (entered.isNotEmpty()) entered = entered.dropLast(1)
     }
 
-    Dialog(onDismissRequest = onDismiss) {
+    SheetDialog(onDismissRequest = onDismiss) {
         DialogBackdropBlur()
         Column(
             Modifier

@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -444,7 +443,7 @@ fun OnNowLabel(modifier: Modifier = Modifier) {
 fun PhoneOnNowRow(vm: AppViewModel, list: OnNowList, onForecast: () -> Unit) {
     val now = LocalNow.current
     val shown = list.channels.take(6)
-    LazyRow(
+    Shelf(
         contentPadding = PaddingValues(horizontal = 20.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -463,11 +462,11 @@ fun PhoneOnNowRow(vm: AppViewModel, list: OnNowList, onForecast: () -> Unit) {
 @Composable
 fun ClockThemeDialog(vm: AppViewModel, onDone: () -> Unit) {
     val isTv = LocalIsTv.current
-    androidx.compose.ui.window.Dialog(onDismissRequest = onDone) {
+    SheetDialog(onDismissRequest = onDone) {
         DialogBackdropBlur()
         Column(
             Modifier
-                .padding(16.dp)
+                .padding(if (isTv) 16.dp else 0.dp)
                 .width(if (isTv) 540.dp else 440.dp)
                 .liquidGlass(RoundedCornerShape(28.dp))
                 .padding(24.dp),

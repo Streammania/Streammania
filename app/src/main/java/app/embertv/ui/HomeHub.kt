@@ -30,7 +30,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.border
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Icon
 import androidx.compose.ui.layout.ContentScale
@@ -336,7 +335,7 @@ private fun LazyListScope.homeRows(
         if (sport.isNotEmpty() || fixtures.isNotEmpty() || leagueNext.isNotEmpty()) {
             item(key = "row-sport") {
                 HomeRow(if (sport.isNotEmpty() || leagueNext.isNotEmpty()) "Sport" else "Your Teams", edge) {
-                    LazyRow(contentPadding = rowPadding, horizontalArrangement = Arrangement.spacedBy(gap)) {
+                    Shelf(contentPadding = rowPadding, horizontalArrangement = Arrangement.spacedBy(gap)) {
                         items(sport, key = { "live-" + it.match.id }) { s ->
                             SportCard(
                                 s,
@@ -366,7 +365,7 @@ private fun LazyListScope.homeRows(
             item(key = "row-continue") {
                 // Like Apple TV: what you're part-way through, plus the next episode of what you finished.
                 HomeRow("Continue Watching", edge) {
-                    LazyRow(contentPadding = rowPadding, horizontalArrangement = Arrangement.spacedBy(gap)) {
+                    Shelf(contentPadding = rowPadding, horizontalArrangement = Arrangement.spacedBy(gap)) {
                         items(history, key = { it.key }) { e ->
                             ContinueCard(e, continueWidth, onClick = { vm.resume(e) }, onLongClick = { vm.holdHistory(e, history.map { "continue:${it.key}" }) })
                         }
@@ -387,7 +386,7 @@ private fun LazyListScope.homeRows(
             if (films.isNotEmpty()) {
                 item(key = "row-trending") {
                     HomeRow("Trending Now", edge) {
-                        LazyRow(contentPadding = rowPadding, horizontalArrangement = Arrangement.spacedBy(gap)) {
+                        Shelf(contentPadding = rowPadding, horizontalArrangement = Arrangement.spacedBy(gap)) {
                             items(films, key = { it.streamId }) { m ->
                                 PosterCard(
                                     title = m.name,
@@ -418,7 +417,7 @@ private fun LazyListScope.homeRows(
         if (shown.isNotEmpty()) {
             item(key = "row-recent") {
                 HomeRow("Recently Watched", edge) {
-                    LazyRow(contentPadding = rowPadding, horizontalArrangement = Arrangement.spacedBy(gap)) {
+                    Shelf(contentPadding = rowPadding, horizontalArrangement = Arrangement.spacedBy(gap)) {
                         items(shown, key = { it.streamId }) { c ->
                             // Up and down still go through all of them.
                             val watch = { vm.push(Screen.PlayLive(recent, recent.indexOf(c).coerceAtLeast(0))) }
@@ -459,7 +458,7 @@ private fun LazyListScope.homeRows(
         if (shown.isNotEmpty()) {
             item(key = "row-favchannels") {
                 HomeRow("Your Channels", edge) {
-                    LazyRow(contentPadding = rowPadding, horizontalArrangement = Arrangement.spacedBy(gap)) {
+                    Shelf(contentPadding = rowPadding, horizontalArrangement = Arrangement.spacedBy(gap)) {
                         items(shown, key = { it.streamId }) { c ->
                             val watch = { vm.push(Screen.PlayLive(favChannels, favChannels.indexOf(c).coerceAtLeast(0))) }
                             ChannelCard(
@@ -485,7 +484,7 @@ private fun LazyListScope.homeRows(
         if (myList.isNotEmpty()) {
             item(key = "row-$rowId") {
                 HomeRow(myListName(type), edge) {
-                    LazyRow(contentPadding = rowPadding, horizontalArrangement = Arrangement.spacedBy(gap)) {
+                    Shelf(contentPadding = rowPadding, horizontalArrangement = Arrangement.spacedBy(gap)) {
                         items(myList, key = { it.key }) { f ->
                             PosterCard(
                                 title = f.name,
@@ -521,7 +520,7 @@ private fun LazyListScope.homeRows(
             if (live != null) {
                 item(key = "row-live") {
                     HomeRow("Live · ${live.first.name}", edge) {
-                        LazyRow(contentPadding = rowPadding, horizontalArrangement = Arrangement.spacedBy(gap)) {
+                        Shelf(contentPadding = rowPadding, horizontalArrangement = Arrangement.spacedBy(gap)) {
                             itemsIndexed(live.second, key = { _, c -> c.streamId }) { i, c ->
                                 ChannelCard(
                                     name = c.name,
@@ -551,7 +550,7 @@ private fun LazyListScope.homeRows(
             for ((cat, movies) in feed.movieRows) {
                 item(key = "row-movies-${cat.id}") {
                     HomeRow(cat.name, edge) {
-                        LazyRow(contentPadding = rowPadding, horizontalArrangement = Arrangement.spacedBy(gap)) {
+                        Shelf(contentPadding = rowPadding, horizontalArrangement = Arrangement.spacedBy(gap)) {
                             items(movies, key = { it.streamId }) { m ->
                                 PosterCard(
                                     title = m.name,
@@ -584,7 +583,7 @@ private fun LazyListScope.homeRows(
             for ((cat, list) in feed.seriesRows) {
                 item(key = "row-series-${cat.id}") {
                     HomeRow(cat.name, edge) {
-                        LazyRow(contentPadding = rowPadding, horizontalArrangement = Arrangement.spacedBy(gap)) {
+                        Shelf(contentPadding = rowPadding, horizontalArrangement = Arrangement.spacedBy(gap)) {
                             items(list, key = { it.seriesId }) { s ->
                                 PosterCard(
                                     title = s.name,
@@ -613,7 +612,7 @@ private fun LazyListScope.homeRows(
             item(key = "row-new-episodes") {
                 // Shows you've been watching that have more since you last watched.
                 HomeRow("New Episodes", edge) {
-                    LazyRow(contentPadding = rowPadding, horizontalArrangement = Arrangement.spacedBy(gap)) {
+                    Shelf(contentPadding = rowPadding, horizontalArrangement = Arrangement.spacedBy(gap)) {
                         items(fresh, key = { it.seriesId }) { s ->
                             PosterCard(
                                 title = s.name,
@@ -641,7 +640,7 @@ private fun LazyListScope.homeRows(
         if (extras?.becauseOf != null && because.isNotEmpty()) {
             item(key = "row-because") {
                 HomeRow("Because You Watched ${extras.becauseOf}", edge) {
-                    LazyRow(contentPadding = rowPadding, horizontalArrangement = Arrangement.spacedBy(gap)) {
+                    Shelf(contentPadding = rowPadding, horizontalArrangement = Arrangement.spacedBy(gap)) {
                         items(because, key = { if (it is Movie) "m${it.streamId}" else "s${(it as Series).seriesId}" }) { item ->
                             when (item) {
                                 is Movie -> PosterCard(
@@ -852,6 +851,7 @@ fun PhoneHomeTab(vm: AppViewModel) {
         is LoadResult.Loading -> HomeFeed.loadingAll()
         is LoadResult.Err -> HomeFeed.NONE
     }
+    OnTabTappedAgain(vm) { vm.home.list("phone").toTop() }
     LazyColumn(
         state = vm.home.list("phone"),
         contentPadding = PaddingValues(bottom = pad.calculateBottomPadding() + 8.dp),
@@ -876,7 +876,7 @@ fun ArrangeHomeDialog(vm: AppViewModel, onDone: () -> Unit) {
     // Whose tiles are being put in order: channels, films or series.
     var ordering by remember { mutableStateOf<ContentType?>(null) }
     var choosingBanner by remember { mutableStateOf(false) }
-    androidx.compose.ui.window.Dialog(onDismissRequest = onDone) {
+    SheetDialog(onDismissRequest = onDone) {
         DialogBackdropBlur()
         Column(
             Modifier
@@ -1041,7 +1041,7 @@ private fun TileOrderDialog(vm: AppViewModel, type: ContentType, onDone: () -> U
     val isTv = LocalIsTv.current
     val channels = type == ContentType.LIVE
     val tiles = vm.favourites.filter { it.type == type }
-    androidx.compose.ui.window.Dialog(onDismissRequest = onDone) {
+    SheetDialog(onDismissRequest = onDone) {
         DialogBackdropBlur()
         Column(
             Modifier
@@ -1182,7 +1182,7 @@ private fun ComingUpRow(
         return
     }
     HomeRow("Coming Up on Your Channels", edge) {
-        LazyRow(contentPadding = rowPadding, horizontalArrangement = Arrangement.spacedBy(gap)) {
+        Shelf(contentPadding = rowPadding, horizontalArrangement = Arrangement.spacedBy(gap)) {
             items(upcoming, key = { "${it.first.streamId}:${it.second.start}" }) { (c, p) ->
                 val watch = { vm.push(Screen.PlayLive(channels, channels.indexOfFirst { it.streamId == c.streamId }.coerceAtLeast(0))) }
                 val soon = p.start - now <= 5 * 60
@@ -1208,7 +1208,7 @@ private fun RemindersRow(vm: AppViewModel, edge: Dp, rowPadding: PaddingValues, 
     val list = vm.reminders.filter { it.end > now }
     if (list.isEmpty()) return
     HomeRow("Your Reminders", edge) {
-        LazyRow(contentPadding = rowPadding, horizontalArrangement = Arrangement.spacedBy(gap)) {
+        Shelf(contentPadding = rowPadding, horizontalArrangement = Arrangement.spacedBy(gap)) {
             items(list, key = { it.key }) { r ->
                 val soon = r.start - now <= 5 * 60
                 ComingUpCard(

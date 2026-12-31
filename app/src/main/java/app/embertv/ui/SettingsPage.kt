@@ -52,7 +52,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
 import app.embertv.data.ContentType
 import app.embertv.data.DEFAULT_USER_AGENT
 import android.view.KeyEvent as AndroidKeyEvent
@@ -230,6 +229,7 @@ private fun PageRow(vm: AppViewModel, page: SettingsPage, about: String?) {
         color = Color.Transparent,
         focusedColor = Color.White,
         glassEdge = false,
+        pressScale = 1f,
         onClick = { vm.settingsPage = page },
     ) {
         Row(Modifier.fillMaxWidth().heightIn(min = 54.dp).padding(start = 12.dp, end = 10.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -314,7 +314,7 @@ private fun SettingsPageRows(vm: AppViewModel, page: SettingsPage, open: (Settin
             if (isTv) {
                 SettingRow(
                     "Artwork behind Home",
-                    onOff(vm.homeArtwork),
+                    vm.homeArtwork,
                     "Home's background fades to the movie or series you're on",
                     focusKey = "set:homeart",
                 ) { vm.toggleHomeArtwork() }
@@ -344,7 +344,7 @@ private fun SettingsPageRows(vm: AppViewModel, page: SettingsPage, open: (Settin
                 ) { open(SettingsSheet.SCREENSAVER) }
                 SettingRow(
                     "Remote hints",
-                    onOff(HintsSetting.show),
+                    HintsSetting.show,
                     "The little OK, arrow and Back guides on screen",
                     focusKey = "set:hints",
                 ) { vm.toggleHints() }
@@ -384,7 +384,7 @@ private fun SettingsPageRows(vm: AppViewModel, page: SettingsPage, open: (Settin
             }
             SettingRow(
                 "Show each channel once",
-                onOff(vm.channelsOnce),
+                vm.channelsOnce,
                 if (vm.channelsOnce) "FHD, HD and SD copies show as one channel" else "Every copy your provider lists is shown",
                 focusKey = "set:channelsonce",
             ) { vm.toggleChannelsOnce() }
@@ -397,7 +397,7 @@ private fun SettingsPageRows(vm: AppViewModel, page: SettingsPage, open: (Settin
                 ) { vm.toggleCompactLists() }
                 SettingRow(
                     "Live preview",
-                    onOff(vm.livePreview),
+                    vm.livePreview,
                     "A small muted picture of the highlighted channel",
                     focusKey = "set:preview",
                 ) { vm.toggleLivePreview() }
@@ -422,7 +422,7 @@ private fun SettingsPageRows(vm: AppViewModel, page: SettingsPage, open: (Settin
                 if (vm.channelsOnce && vm.qualityChoice == "ask") {
                     SettingRow(
                         "Remember quality per channel",
-                        onOff(vm.rememberChannelQuality),
+                        vm.rememberChannelQuality,
                         if (vm.rememberChannelQuality) "Channels open in the quality you last picked. Turn off to forget"
                         else "Ask every time, even for channels you've picked before",
                         focusKey = "set:rememberquality",
@@ -430,7 +430,7 @@ private fun SettingsPageRows(vm: AppViewModel, page: SettingsPage, open: (Settin
                 }
                 SettingRow(
                     "Play next episode automatically",
-                    onOff(vm.autoplayNext),
+                    vm.autoplayNext,
                     if (vm.autoplayNext) "Up Next counts down, then plays the next one" else "Stops at the end of each episode",
                     focusKey = "set:autoplay",
                 ) { vm.toggleAutoplayNext() }
@@ -445,7 +445,7 @@ private fun SettingsPageRows(vm: AppViewModel, page: SettingsPage, open: (Settin
                 ) { open(SettingsSheet.AUDIO) }
                 SettingRow(
                     "Pause & rewind live TV",
-                    onOff(vm.timeshiftOn),
+                    vm.timeshiftOn,
                     "Uses your provider's catch-up, on channels that have it",
                     focusKey = "set:timeshift",
                 ) { vm.toggleTimeshift() }
@@ -467,7 +467,7 @@ private fun SettingsPageRows(vm: AppViewModel, page: SettingsPage, open: (Settin
                     ) { open(SettingsSheet.HDR) }
                     SettingRow(
                         "Match frame rate",
-                        onOff(vm.matchFrameRate),
+                        vm.matchFrameRate,
                         "Movies and series switch to 24Hz. The screen may blink",
                         focusKey = "set:afr",
                     ) { vm.toggleMatchFrameRate() }
@@ -485,7 +485,7 @@ private fun SettingsPageRows(vm: AppViewModel, page: SettingsPage, open: (Settin
             if (!kids) {
                 SettingRow(
                     "Live sport on Home",
-                    onOff(vm.sportOnHome),
+                    vm.sportOnHome,
                     "Football on now across your channels, with the score",
                     focusKey = "set:sport",
                 ) { vm.toggleSportOnHome() }
@@ -516,18 +516,27 @@ private fun SettingsPageRows(vm: AppViewModel, page: SettingsPage, open: (Settin
             if (vm.followedTeams.isNotEmpty()) {
                 SettingRow(
                     "Kick-off reminders",
-                    onOff(vm.kickoffReminders),
+                    vm.kickoffReminders,
                     "Asks if you want to watch five minutes before your team plays",
                     focusKey = "set:kickoff",
                 ) { vm.toggleKickoffReminders() }
             }
-            SettingRow(
-                "When Streammania is closed",
-                if (!vm.closedAlerts) "Off" else if (vm.alertsWhenClosed()) "On" else "Not allowed",
-                if (vm.closedAlerts && !vm.alertsWhenClosed()) "Notifications are turned off for Streammania on this $device"
-                else "Shows a notification for programmes and kick-offs",
-                focusKey = "set:closedalerts",
-            ) { vm.toggleClosedAlerts() }
+            // Turned on, but the device itself says no: that's neither on nor off.
+            if (vm.closedAlerts && !vm.alertsWhenClosed()) {
+                SettingRow(
+                    "When Streammania is closed",
+                    "Not allowed",
+                    "Notifications are turned off for Streammania on this $device",
+                    focusKey = "set:closedalerts",
+                ) { vm.toggleClosedAlerts() }
+            } else {
+                SettingRow(
+                    "When Streammania is closed",
+                    vm.closedAlerts,
+                    "Shows a notification for programmes and kick-offs",
+                    focusKey = "set:closedalerts",
+                ) { vm.toggleClosedAlerts() }
+            }
         }
 
         SettingsPage.DEVICES -> SettingsPanel {
@@ -576,7 +585,7 @@ private fun SettingsPageRows(vm: AppViewModel, page: SettingsPage, open: (Settin
             SettingsPanel {
                 SettingRow(
                     "Rescue stalling channels",
-                    onOff(vm.autoRescue),
+                    vm.autoRescue,
                     "If a channel freezes or won't start, switch to another quality of it by itself",
                     focusKey = "set:rescue",
                 ) { vm.toggleAutoRescue() }
@@ -650,6 +659,10 @@ private fun SettingsHeader(text: String) {
 /** Apple-style grouped settings: rows together on one frosted panel. */
 @Composable
 private fun SettingsPanel(content: @Composable ColumnScope.() -> Unit) {
+    if (!LocalIsTv.current) {
+        LinedColumn(Modifier.fillMaxWidth().glassSurface(RoundedCornerShape(22.dp), Color(0x0FFFFFFF)), content = content)
+        return
+    }
     Column(
         Modifier
             .fillMaxWidth()
@@ -660,8 +673,19 @@ private fun SettingsPanel(content: @Composable ColumnScope.() -> Unit) {
     )
 }
 
+/** One that's on or off: a switch on a phone, "On" or "Off" on a TV. */
 @Composable
-private fun SettingRow(title: String, value: String, hint: String?, focusKey: String, onClick: () -> Unit) {
+private fun SettingRow(title: String, on: Boolean, hint: String?, focusKey: String, onClick: () -> Unit) {
+    val view = androidx.compose.ui.platform.LocalView.current
+    val isTv = LocalIsTv.current
+    SettingRow(title, onOff(on), hint, focusKey, switch = on) {
+        if (!isTv) switchTick(view)
+        onClick()
+    }
+}
+
+@Composable
+private fun SettingRow(title: String, value: String, hint: String?, focusKey: String, switch: Boolean? = null, onClick: () -> Unit) {
     val isTv = LocalIsTv.current
     FocusBox(
         modifier = if (isTv) {
@@ -677,6 +701,8 @@ private fun SettingRow(title: String, value: String, hint: String?, focusKey: St
         focusedColor = Color.White,
         glassEdge = false,
         shape = RoundedCornerShape(16.dp),
+        // A phone's row lightens under your finger, as in iPhone Settings, rather than shrinking.
+        pressScale = if (isTv) 0.96f else 1f,
         onClick = onClick,
     ) { focused ->
         if (isTv) {
@@ -706,12 +732,18 @@ private fun SettingRow(title: String, value: String, hint: String?, focusKey: St
                         Text(hint, style = Txt.Caption, color = Ember.Faint)
                     }
                 }
-                if (value.isNotEmpty()) {
-                    Spacer(Modifier.width(10.dp))
-                    Text(value, style = Txt.Label.copy(fontSize = 15.tsp), color = Ember.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 150.dp))
+                if (switch != null) {
+                    Spacer(Modifier.width(14.dp))
+                    GlassSwitch(switch)
+                    Spacer(Modifier.width(6.dp))
+                } else {
+                    if (value.isNotEmpty()) {
+                        Spacer(Modifier.width(10.dp))
+                        Text(value, style = Txt.Label.copy(fontSize = 15.tsp), color = Ember.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 150.dp))
+                    }
+                    Spacer(Modifier.width(4.dp))
+                    Icon(EmberIcons.ChevronRight, contentDescription = null, tint = Ember.Faint, modifier = Modifier.size(16.dp))
                 }
-                Spacer(Modifier.width(4.dp))
-                Icon(EmberIcons.ChevronRight, contentDescription = null, tint = Ember.Faint, modifier = Modifier.size(16.dp))
             }
         }
     }
@@ -817,23 +849,54 @@ private fun SettingsSheets(vm: AppViewModel, sheet: SettingsSheet, onDone: () ->
 
 private class Choice(val title: String, val about: String?, val chosen: Boolean, val pick: () -> Unit)
 
+@Composable
+private fun ChoiceRow(c: Choice, onClick: () -> Unit) {
+    FocusBox(
+        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+        focusKey = "choice:${c.title}",
+        shape = RoundedCornerShape(16.dp),
+        focusedScale = 1f,
+        color = Color.Transparent,
+        glassEdge = false,
+        pressScale = 1f,
+        onClick = onClick,
+    ) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(c.title, style = Txt.Label.copy(fontSize = 16.tsp, fontWeight = if (c.chosen) FontWeight.SemiBold else FontWeight.Medium), color = Ember.Text)
+                if (c.about != null) Text(c.about, style = Txt.Caption, color = Ember.Faint)
+            }
+            if (c.chosen) {
+                Spacer(Modifier.width(12.dp))
+                Icon(EmberIcons.Check, contentDescription = "Chosen", tint = Ember.Text, modifier = Modifier.size(18.dp))
+            }
+        }
+    }
+}
+
 /** Every choice for a setting on one glass card, with a tick by the one in use. */
 @Composable
 private fun ChoiceSheet(title: String, about: String?, choices: List<Choice>, onDone: () -> Unit) {
     val isTv = LocalIsTv.current
-    Dialog(onDismissRequest = onDone) {
+    SheetDialog(onDismissRequest = onDone) {
         DialogBackdropBlur()
         Column(
             Modifier
-                .padding(16.dp)
-                .width(if (isTv) 460.dp else 400.dp)
+                .padding(if (isTv) 16.dp else 0.dp)
+                .width(if (isTv) 460.dp else 440.dp)
                 .liquidGlass(RoundedCornerShape(28.dp))
                 .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             SheetTitle(title, subtitle = about)
             Spacer(Modifier.height(18.dp))
-            Column(
+            // Phones: one list with a tick by the choice in use, as in iPhone Settings.
+            if (!isTv) LinedColumn(Modifier.fillMaxWidth().weight(1f, fill = false).glassSurface(RoundedCornerShape(19.dp), Color(0x14FFFFFF)).verticalScroll(rememberScrollState())) {
+                for (c in choices) ChoiceRow(c) {
+                    c.pick()
+                    onDone()
+                }
+            } else Column(
                 Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 6.dp, vertical = 4.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -863,7 +926,7 @@ private fun ChoiceSheet(title: String, about: String?, choices: List<Choice>, on
 @Composable
 private fun ConfirmSheet(title: String, about: String, yes: String, onDone: () -> Unit, onYes: () -> Unit) {
     val isTv = LocalIsTv.current
-    Dialog(onDismissRequest = onDone) {
+    SheetDialog(onDismissRequest = onDone) {
         DialogBackdropBlur()
         Column(
             Modifier
